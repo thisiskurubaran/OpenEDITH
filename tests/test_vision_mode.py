@@ -19,6 +19,10 @@ def test_only_jpeg_frames_and_camera_text_is_marked_untrusted():
 
 
 def test_reply_stream_looks_first_then_brain_sees_the_view(monkeypatch):
+    # Owner voice lock: this test is about the stream, so the owner is unlocked.
+    from ultron import voice_lock
+
+    monkeypatch.setattr(voice_lock, "allowed", lambda headers: "unlocked")
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 

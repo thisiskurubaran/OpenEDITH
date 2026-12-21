@@ -80,3 +80,26 @@ export async function lockNow(): Promise<void> {
   session = null;
   await send('POST', '/v1/ultron/lock/end', {});
 }
+
+// A voice pass from the last accepted voice check (lib/voiceCheck): single use,
+// for the request that utterance makes. Never sent for typed commands.
+let voicePass: string | undefined;
+
+export const rememberPass = (pass: string | undefined): void => {
+  voicePass = pass;
+};
+
+/** Forget the voice pass (typed commands must not ride on a spoken one). */
+export const dropPass = (): void => {
+  voicePass = undefined;
+};
+
+/** Headers proving this request is the owner's: the unlock session if open,
+ * otherwise the voice pass (spent here, so it is sent once). */
+export function lockHeaders(): Record<string, string> {
+  const token = unlockToken();
+  if (token) return { 'X-Ultron-Unlock': token };
+  const pass = voicePass;
+  voicePass = undefined;
+  return pass ? { 'X-Ultron-Pass': pass } : {};
+}

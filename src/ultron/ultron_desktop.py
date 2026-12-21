@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 import httpx
 import numpy as np
 
-from ultron import voice_id
+from ultron import voice_id, voice_lock
 from ultron.core.paths import get_config_dir
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -505,6 +505,9 @@ class Brain:
                 f"{API}/v1/ultron/reply/stream",
                 timeout=180,
                 json={"conversation_id": "desktop", "messages": messages},
+                # Owner voice lock: Ears already checked the voice (fail closed);
+                # this key tells the server so (voice_lock.app_key, this user only).
+                headers={voice_lock.APP_HEADER: voice_lock.app_key()},
             ) as r:
                 r.raise_for_status()
                 for delta in r.iter_text():

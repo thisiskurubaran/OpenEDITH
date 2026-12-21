@@ -11,8 +11,8 @@ import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
 import { Specs } from '../components/Specs';
 import { NeuralOrb } from '../lib/neuralOrb';
 import { PIN, UltronTour, VOICE } from '../components/UltronTour';
-import { VoiceLockSettings } from '../components/VoiceLock';
-import { lockState, needsSetup, type LockState } from '../lib/voiceLock';
+import { UnlockPrompt, VoiceLockSettings } from '../components/VoiceLock';
+import { dropPass, lockHeaders, lockState, needsSetup, type LockState } from '../lib/voiceLock';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
 import { OrbParams, demoFrame, resolveOrbState, splitStatusFrames, type Effort, type OrbEvent, type OrbState } from '../lib/orbStates';
 
@@ -283,6 +283,10 @@ export function UltronPage() {
   // Owner voice lock: until the voice and the PIN are set, setup opens on its own
   // and can't be skipped (UltronTour). Not on the phone: setup happens on the PC.
   const [lock, setLock] = useState<LockState | null>(null);
+  const lockRef = useRef(lock);
+  lockRef.current = lock;
+  // A request the lock refused, waiting for the PIN (UnlockPrompt), then resent.
+  const [unlockFor, setUnlockFor] = useState<string | null>(null);
   const refreshLock = useCallback(() => {
     void lockState().then((s) => {
       setLock(s);
@@ -874,9 +878,24 @@ export function UltronPage() {
         return resume();
       }
 
+      // Owner voice lock: the voice pass from this utterance's check, or the PIN
+      // unlock session. Without either the server refuses (423) and we ask for the PIN.
+      const proof = lockHeaders();
+      const brain = s.model !== LOCAL_MODEL && isSynced();
+      const refused = () => {
+        historyRef.current.pop();
+        // Drop the question and the empty reply line: it is asked again after the PIN.
+        setLog((l) => [...l.slice(0, -2), { role: 'system', text: `Locked: didn't act on “${text}”. Unlock with your PIN.` }]);
+        abortRef.current = null;
+        setUnlockFor(text);
+        resume();
+      };
       let full = '';
       let pending = '';
       say({ role: 'ultron', text: '' });
+      // Without the brain (local model, phone away) nothing on the PC can check:
+      // still don't answer anyone but the owner.
+      if (!brain && isSynced() && lockRef.current?.on && !Object.keys(proof).length) return refused();
       // Show and voice text as it arrives, one finished sentence at a time.
       const feed = (delta: string) => {
         full += delta;
@@ -894,11 +913,12 @@ export function UltronPage() {
       // The brain adds live data, Gmail, PC control, memory and reminders,
       // streamed so speech starts on the first sentence. If it fails before
       // answering, we fall back to plain streaming chat below.
-      if (s.model !== LOCAL_MODEL && isSynced()) {
+      if (brain) {
+        let locked = false;
         try {
           const r = await fetch(hub() + '/v1/ultron/reply/stream', {
             method: 'POST',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            headers: authHeaders({ 'Content-Type': 'application/json', ...proof }),
             // events: status frames (effort, tool use) for the orb, mixed into the text
             body: JSON.stringify({
               conversation_id: 'voice',
@@ -908,6 +928,7 @@ export function UltronPage() {
             }),
             signal: abort.signal,
           });
+          locked = r.status === 423;
           if (!r.ok || !r.body) throw new Error(`brain ${r.status}`);
           const reader = r.body.getReader();
           const dec = new TextDecoder();
@@ -938,6 +959,8 @@ export function UltronPage() {
           orbRef.current.tools = 0;
           pollRef.current?.(); // "vision mode" and similar commands show at once
         }
+        // Refused by the lock: never fall back to plain chat (that would answer anyone).
+        if (locked) return runId === runIdRef.current ? refused() : undefined;
       }
       for (const [url, req, headers] of full ? [] : routes) {
         try {
@@ -1180,6 +1203,7 @@ export function UltronPage() {
     setDraft('');
     interrupt();
     void stopRecorder();
+    dropPass(); // typed: needs the PIN unlock, not a voice pass
     void respond(t);
   };
 
@@ -1736,6 +1760,17 @@ export function UltronPage() {
       )}
 
       {tour !== null && <UltronTour key={tour} start={tour} onClose={closeTour} />}
+      {unlockFor !== null && tour === null && (
+        <UnlockPrompt
+          text={unlockFor}
+          onCancel={() => setUnlockFor(null)}
+          onUnlocked={() => {
+            const t = unlockFor;
+            setUnlockFor(null);
+            void respond(t);
+          }}
+        />
+      )}
       {showSettings && (
         <div className="jv-scrim" onClick={() => setShowSettings(false)}>
           <aside className="jv-drawer" role="dialog" aria-label="Ultron settings" onClick={(e) => e.stopPropagation()}>
@@ -2264,6 +2299,8 @@ const CSS = `
 .jv-tour-dots .on{background:var(--acc)}
 .jv-tour-count{color:var(--muted);font-size:12px;letter-spacing:.08em}
 .jv-tour-foot{display:flex;gap:10px;margin-top:8px}
+.jv-unlock{margin:auto;width:min(420px,calc(100% - 32px));gap:12px;padding:24px 28px}
+.jv-unlock h2{margin:0;font:600 13px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--acc)}
 .jv-pin-form{display:flex;flex-direction:column;gap:10px;max-width:320px}
 .jv-pin-label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
 .jv-pin{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0a1a22;color:var(--text);font-size:18px;letter-spacing:.3em}
