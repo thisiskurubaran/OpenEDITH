@@ -1,14 +1,14 @@
 # Changelog
 
-Notable changes to Open Edith. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Notable changes to Open EDITH. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron). Entries from [Open Ultron (after 1.1.0)](#open-ultron-after-110) down are Open Ultron's own history.
+Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron). Entries from [Open Ultron (after 1.1.0)](#open-ultron-after-110) down are Open Ultron's own history.
 
 ## [Unreleased]
 
 ### Added
 
-- **Owner voice lock.** Open Edith answers only its owner:
+- **Owner voice lock.** Open EDITH answers only its owner:
   - Setup is required: three sentences to learn the voice, a fourth to check it, then a 6–12 digit PIN.
   - The voice check fails closed. A stranger, a clip too short to judge, or a missing or broken model all mean no.
   - Strangers who say the wake word get a polite refusal, at most once every 30 seconds.
@@ -16,9 +16,14 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
   - Re-learning or resetting the voice and turning the lock off need the PIN.
 - **Approve card.** Risky actions (email, power, files, closing apps, risky clicks) wait for an on-screen Approve click or the PIN; a spoken "yes" alone no longer runs them.
 - **New routes:** `/v1/ultron/lock` (state, PIN, unlock, on/off), `/v1/ultron/approvals` (held actions and the click).
-- **Smart-glasses core** for the voice page, and the Open Edith logo.
+- **Smart-glasses core** for the voice page, and the Open EDITH logo.
 - `SECURITY.md` with the security model and how to report a problem.
-- **"Hey Edith" wake word** on the desktop app and in the browser, replacing "Ultron". A greeting must come first, because plain "Edith" is often heard as "edit". Both apps use one shared list of spellings (`src/ultron/wake.py` and its copy `frontend/src/lib/wake.ts`), and a test fails if the copies drift apart.
+- **"Hey EDITH" wake word** on the desktop app and in the browser, replacing "Ultron". A greeting must come first, because plain "EDITH" is often heard as "edit". Both apps use one shared list of spellings (`src/ultron/wake.py` and its copy `frontend/src/lib/wake.ts`), and a test fails if the copies drift apart.
+- The voice page moved from `/ultron` to `/edith`. Old links, including `?app=1` and `?orbdemo`, redirect to it.
+- **`EDITH_` settings.** Every `ULTRON_` environment variable can now be set with an `EDITH_` name (for example `EDITH_PROVIDER=nvidia`), in the shell or in `cloud-keys.env`. The old names still work, and the `EDITH_` one wins when both are set.
+- **Avatar look.** EDITH's look is now Glasses or Avatar: the same smart glasses on a line-drawn head and shoulders, with a mouth line that moves as EDITH speaks. It replaces the red 3D hologram, and "switch to avatar" or "back to the glasses" changes it by voice.
+- The EDITH glasses logo replaces the sparkle icon on the chat, setup and Get Started screens.
+- EDITH is written in capitals everywhere it is shown: the web app, tab title, tray, installer, README and docs. Spoken lines and the model's own instructions still say "Edith", so voices say it as a name.
 - **`edith` command.** The CLI is now `edith`; `ultron` still works as an alias. The installer adds `edith` and `edith-uninstall`, and Windows gets an `edith.cmd` shim.
 - Installer flag `--no-ollama` skips Ollama and the local model; `OPENJARVIS_EXTRAS` picks which features to install.
 
@@ -26,7 +31,7 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 
 - Theme is ice blue (`#3dc5ff`) on near-black; error states stay red.
 - `/v1/ultron/voice/check` fails closed and returns a single-use voice pass; `/v1/ultron/reply` returns `423 Locked` without proof of the owner.
-- README, contributing guide, security assessment and review checklist rewritten for Open Edith.
+- README, contributing guide, security assessment and review checklist rewritten for Open EDITH.
 - **The assistant calls itself Edith.** Setup ("I'm Edith"), the HUD, settings, the tab and window title, the chat screens, the Windows desktop app and tray, Pilot mode and its own prompts now say Edith, and it answers "I am Edith" when asked who it is. The Windows app finds the HUD window by either title.
 - **Author credit.** Kurubaran Anandhan (<thisiskurubaran@gmail.com>) is credited as author in NOTICE, the package metadata, the README, the docs site and the launch splash. The Open Ultron and OpenJarvis credits are kept. Security and conduct reports can now also go to that email.
 
@@ -35,6 +40,9 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - The installer now installs the voice assistant (speech-to-text, voice, wake word, browser control) instead of the core only.
 - `edith gui` starts the server on the same Python it runs on when that has the server's packages, instead of building a second, smaller environment without the voice features.
 - Install commands pointed at a docs site that doesn't exist; they now use the raw GitHub address.
+- On macOS and Linux, `edith serve` and `edith gui` now load `~/.openjarvis/cloud-keys.env`, so `ULTRON_PROVIDER` and the API keys in it take effect. Before, only the Windows tray app read the file. Variables already set in the shell win.
+- The web app's About section, Get Started page and Full Disk Access steps no longer say Ultron. Get Started shows the real install command instead of download buttons for installers that were never published.
+- Plainer wording across the chat, dashboard, agents, logs, data sources and settings pages, and a "can't reach the server" banner that says how to start it.
 - "iron throne", "old ron" and similar phrases no longer wake the assistant.
 
 ### Removed

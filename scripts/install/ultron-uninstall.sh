@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ultron-uninstall.sh — clean removal of Open Edith from $HOME.
+# ultron-uninstall.sh — clean removal of Open EDITH from $HOME.
 #
 # Removes:
 #   ~/.openjarvis/
@@ -17,7 +17,7 @@ usage() {
     cat <<'EOF'
 Usage: edith-uninstall [-y|--yes]
 
-Removes Open Edith and its local data. Without --yes, an explicit confirmation
+Removes Open EDITH and its local data. Without --yes, an explicit confirmation
 is required before config, memory, skills, databases, or connector tokens are
 deleted.
 EOF
@@ -79,7 +79,7 @@ if [[ -d "$OPENJARVIS_HOME" ]]; then
 
     if [[ "$ASSUME_YES" != true ]]; then
         cat <<EOF
-WARNING: This permanently deletes all Open Edith data under:
+WARNING: This permanently deletes all Open EDITH data under:
   $OPENJARVIS_HOME
 
 That includes config.toml, SOUL.md/MEMORY.md/USER.md, skills, scheduler and
@@ -91,7 +91,7 @@ EOF
         case "$reply" in
             yes|YES|Yes) ;;
             *)
-                echo "Open Edith was not removed."
+                echo "Open EDITH was not removed."
                 exit 0
                 ;;
         esac
@@ -125,7 +125,7 @@ done
 
 cat <<EOF
 
-Open Edith removed.
+Open EDITH removed.
 
 Left intact (may be used by other tools):
   - Ollama       (uninstall: brew uninstall ollama  /  rm -f /usr/local/bin/ollama)

@@ -41,7 +41,7 @@ cancelled input leaves sharing off. See [Telemetry](../telemetry.md) for details
 | Phase | Step | Where |
 |---|---|---|
 | Foreground | Install `uv` (Python package manager) | `~/.cargo/bin/` or `~/.local/bin/` |
-| Foreground | Clone Open Edith repo | `~/.openjarvis/src/` |
+| Foreground | Clone Open EDITH repo | `~/.openjarvis/src/` |
 | Foreground | Create Python 3.11 venv | `~/.openjarvis/.venv/` |
 | Foreground | `uv pip install -e .` (editable install) | venv |
 | Foreground | Install Ollama | system default |
@@ -108,7 +108,7 @@ ultron self-update
 ```
 
 Fetches release-tag history, pulls the latest source with a fast-forward-only
-update, and rebuilds Open Edith in the Python environment it was launched from.
+update, and rebuilds Open EDITH in the Python environment it was launched from.
 Previously installed extras are preserved. Older shallow installs are repaired
 automatically so `ultron --version` reports a version derived from release tags.
 

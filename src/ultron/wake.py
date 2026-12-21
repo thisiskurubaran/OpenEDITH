@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-WAKE_WORD = "Hey Edith"
+WAKE_WORD = "Hey EDITH"  # as shown on screen; matching ignores case
 # Greetings speech-to-text writes before the name ("hay" is a common mishearing).
 GREETING = r"(hey|hi|hay|okay|ok)"
 # How speech-to-text spells "Edith" after a greeting. "edit" is safe only here.

@@ -26,7 +26,7 @@ ultron memory index ./docs/
 ultron memory index ~/Documents/papers/
 ```
 
-Open Edith chunks the content and stores it in a local SQLite/FTS5 database. Supported formats include `.txt`, `.md`, `.pdf`, `.py`, `.json`, `.csv`, and more.
+Open EDITH chunks the content and stores it in a local SQLite/FTS5 database. Supported formats include `.txt`, `.md`, `.pdf`, `.py`, `.json`, `.csv`, and more.
 
 ### 3. Ask a research question
 

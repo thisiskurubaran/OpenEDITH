@@ -1,12 +1,12 @@
 # Design Principles
 
-Open Edith follows a set of design principles that guide every architectural decision. These principles ensure the framework remains extensible, portable, and easy to work with.
+Open EDITH follows a set of design principles that guide every architectural decision. These principles ensure the framework remains extensible, portable, and easy to work with.
 
 ---
 
 ## 1. Pluggable Everything
 
-Every major component in Open Edith is defined as an **abstract base class** (ABC) with concrete implementations registered at runtime. This means you can swap, extend, or replace any part of the system without modifying existing code.
+Every major component in Open EDITH is defined as an **abstract base class** (ABC) with concrete implementations registered at runtime. This means you can swap, extend, or replace any part of the system without modifying existing code.
 
 ```mermaid
 graph LR
@@ -83,7 +83,7 @@ The `RegistryBase[T]` generic base class provides:
 
 ## 3. Offline-First
 
-Open Edith is designed to work **entirely without network access**. All core functionality -- inference, memory, agents, tools, telemetry -- operates locally. Cloud APIs are optional extensions, never requirements.
+Open EDITH is designed to work **entirely without network access**. All core functionality -- inference, memory, agents, tools, telemetry -- operates locally. Cloud APIs are optional extensions, never requirements.
 
 | Feature | Offline Behavior |
 |---------|-----------------|
@@ -113,7 +113,7 @@ response = j.ask("Hello")
 
 ## 4. Hardware-Aware
 
-Open Edith **auto-detects system hardware** at startup and recommends the optimal inference engine. The `detect_hardware()` function probes:
+Open EDITH **auto-detects system hardware** at startup and recommends the optimal inference engine. The `detect_hardware()` function probes:
 
 | Hardware | Detection Method |
 |----------|-----------------|
@@ -190,7 +190,7 @@ ultron telemetry export --json  # Export all records
 
 ## 6. Python-First
 
-Open Edith provides a **clean Python API** through the `Ultron` class. There is no framework lock-in -- the SDK is a standard Python package with dataclass-based types and no required web framework.
+Open EDITH provides a **clean Python API** through the `Ultron` class. There is no framework lock-in -- the SDK is a standard Python package with dataclass-based types and no required web framework.
 
 ```python
 from ultron import Ultron
@@ -228,7 +228,7 @@ Design choices that support this principle:
 
 ## 7. OpenAI-Compatible
 
-The API server (`ultron serve`) implements the **OpenAI chat completions API format**, making Open Edith a drop-in replacement for OpenAI in existing applications.
+The API server (`ultron serve`) implements the **OpenAI chat completions API format**, making Open EDITH a drop-in replacement for OpenAI in existing applications.
 
 Supported endpoints:
 
@@ -254,7 +254,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 Streaming responses use Server-Sent Events (SSE) with `data: [DONE]` termination, matching the OpenAI streaming protocol.
 
-Any OpenAI client library can connect to Open Edith:
+Any OpenAI client library can connect to Open EDITH:
 
 ```python
 from openai import OpenAI
@@ -270,7 +270,7 @@ response = client.chat.completions.create(
 
 ## 8. Standalone
 
-Open Edith requires **no external services** for core functionality. Everything needed to run the system is included or uses standard system libraries.
+Open EDITH requires **no external services** for core functionality. Everything needed to run the system is included or uses standard system libraries.
 
 | Component | Dependency |
 |-----------|-----------|
@@ -282,7 +282,7 @@ Open Edith requires **no external services** for core functionality. Everything 
 | CLI | `click` + `rich` |
 | Event bus | Built-in `threading` module |
 
-The only external requirement is a running inference engine (Ollama, vLLM, etc.), which is the model server itself -- not a dependency of Open Edith.
+The only external requirement is a running inference engine (Ollama, vLLM, etc.), which is the model server itself -- not a dependency of Open EDITH.
 
 Optional features that require additional packages:
 

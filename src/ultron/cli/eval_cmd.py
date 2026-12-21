@@ -144,7 +144,7 @@ def eval_list() -> None:
     ),
     help=(
         "Inference backend. For hermes/openclaw, also pass --base-url and "
-        "--api-key (or set ULTRON_BACKEND_BASE_URL/ULTRON_BACKEND_API_KEY)."
+        "--api-key (or set EDITH_BACKEND_BASE_URL/EDITH_BACKEND_API_KEY)."
     ),
 )
 @click.option(
@@ -155,7 +155,7 @@ def eval_list() -> None:
         "OpenAI-compatible endpoint for the model under eval. Required for "
         "hermes/openclaw; for ultron-direct/ultron-agent/terminalbench-native "
         "it bypasses engine discovery and targets this URL directly "
-        "(env: ULTRON_BACKEND_BASE_URL)."
+        "(env: EDITH_BACKEND_BASE_URL)."
     ),
 )
 @click.option(
@@ -165,7 +165,7 @@ def eval_list() -> None:
     help=(
         "API key for the --base-url endpoint, sent as a Bearer token. "
         "Required for hermes/openclaw; optional for first-party backends "
-        "(env: ULTRON_BACKEND_API_KEY)."
+        "(env: EDITH_BACKEND_API_KEY)."
     ),
 )
 @click.option(

@@ -7,7 +7,7 @@ Manual testing scenarios for persistent agents in the CLI and desktop app.
 | Prerequisite | Command / Check |
 |---|---|
 | Ollama running with model | `ollama list` shows `qwen3:8b` |
-| Open Edith initialized | `uv run ultron doctor` all green |
+| Open EDITH initialized | `uv run ultron doctor` all green |
 | Rust extension built | `uv run maturin develop -m rust/crates/ultron-python/Cargo.toml` |
 | Desktop app running | `uv run ultron serve` + `cd frontend && npm run dev` |
 | Slack credentials | `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` set, bot invited to test channel |

@@ -237,6 +237,7 @@ def test_serve_injects_memory_and_channel_backends_into_resolved_tools(
     )
     monkeypatch.setattr(serve_mod, "load_config", lambda *a, **k: config)
     monkeypatch.setattr(serve_mod, "inject_credentials", lambda: None)
+    monkeypatch.setattr(serve_mod, "inject_keys_file", lambda: None)
     monkeypatch.setattr(serve_mod, "get_engine", lambda *a, **k: ("mock", engine))
     monkeypatch.setattr(serve_mod, "discover_engines", lambda *a, **k: {})
     monkeypatch.setattr(serve_mod, "discover_models", lambda *a, **k: {})

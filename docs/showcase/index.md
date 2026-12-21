@@ -1,11 +1,11 @@
 ---
 title: Showcase
-description: What people actually do with Open Edith — outcomes first, scripts later
+description: What people actually do with Open EDITH — outcomes first, scripts later
 ---
 
 # Showcase
 
-These are stories from people who use Open Edith day to day. Each entry shows the **result** — a screenshot, a paragraph of context, and a short link to the docs that explain how to build it. If you're trying to figure out whether Open Edith is worth a weekend of your time, start here.
+These are stories from people who use Open EDITH day to day. Each entry shows the **result** — a screenshot, a paragraph of context, and a short link to the docs that explain how to build it. If you're trying to figure out whether Open EDITH is worth a weekend of your time, start here.
 
 !!! tip "New here?"
     The Showcase answers *"what's possible?"*. When you find something you want for yourself, follow the **How I set this up** link at the bottom of each page — it lands on a [Tutorial](../tutorials/index.md) that walks through the build.
@@ -24,7 +24,7 @@ These are stories from people who use Open Edith day to day. Each entry shows th
 
     ---
 
-    Tell Open Edith you're allergic to shellfish once. Three months later it brings it up when you're restaurant-planning. Plain markdown files, no vector-DB tricks.
+    Tell Open EDITH you're allergic to shellfish once. Three months later it brings it up when you're restaurant-planning. Plain markdown files, no vector-DB tricks.
 
     [:octicons-arrow-right-24: See it](persistent-memory.md)
 
@@ -40,7 +40,7 @@ These are stories from people who use Open Edith day to day. Each entry shows th
 
     ---
 
-    Open Edith answers questions in your private Discord while you sleep. Reads your notes, checks your calendar, schedules things, replies in your voice.
+    Open EDITH answers questions in your private Discord while you sleep. Reads your notes, checks your calendar, schedules things, replies in your voice.
 
     [:octicons-arrow-right-24: See it](discord-companion.md)
 
@@ -48,7 +48,7 @@ These are stories from people who use Open Edith day to day. Each entry shows th
 
     ---
 
-    Review a pull request on a transatlantic flight. Open Edith reads the diff, the surrounding files, and the project conventions — without an internet connection.
+    Review a pull request on a transatlantic flight. Open EDITH reads the diff, the surrounding files, and the project conventions — without an internet connection.
 
     [:octicons-arrow-right-24: See it](coding-assistant.md)
 
@@ -58,7 +58,7 @@ These are stories from people who use Open Edith day to day. Each entry shows th
 
 ## Share your setup
 
-The Showcase grows from real users. If you've built something interesting on top of Open Edith — or just have a configuration you're proud of — the format is simple and the bar is low:
+The Showcase grows from real users. If you've built something interesting on top of Open EDITH — or just have a configuration you're proud of — the format is simple and the bar is low:
 
 1. **One-sentence hook**: what does this *do for you*?
 2. **A screenshot or 15-second screen recording**: the visible result.

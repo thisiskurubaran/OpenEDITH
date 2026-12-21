@@ -284,7 +284,11 @@ def test_voiceprint_is_private_to_this_user(lock):
 
 
 def test_enrollment_lines_include_the_wake_word():
-    assert all("Hey Edith" in line for line in [*voice_id.LINES, voice_id.VERIFY_LINE])
+    from ultron import wake
+
+    assert all(
+        wake.heard_wake(line) for line in [*voice_id.LINES, voice_id.VERIFY_LINE]
+    )
 
 
 def test_refusal_is_said_at_most_once_every_30_seconds():

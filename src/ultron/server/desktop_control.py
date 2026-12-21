@@ -150,7 +150,7 @@ _MODIFIERS = ("ctrl", "shift", "alt", "win")
 
 
 # The HUD window's title: "Edith", or "Ultron" from before the rename.
-_OWN_TITLES = ("Edith", "Ultron")
+_OWN_TITLES = ("EDITH", "Edith", "Ultron")
 
 
 def _risky_combo(combo: str) -> bool:
@@ -369,7 +369,7 @@ def _window(app: str) -> Any:
 
 
 def _ours(hwnd: int) -> bool:
-    """Edith's own window: the HUD (titled "Edith", or "Ultron" before the rename), or the orb, pill and cursor
+    """Edith's own window: the HUD (titled "EDITH", or "Edith" or "Ultron" before the renames), or the orb, pill and cursor
     (this process)."""
     pid = w.DWORD()
     _user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))

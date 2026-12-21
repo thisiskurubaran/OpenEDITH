@@ -162,7 +162,7 @@ def verify_commit_pin(entry: ThirdPartyEntry) -> None:
         msg = (
             f"{entry.name} commit drift: pinned={pinned}, actual={actual}. "
             f"Either reset the repo to the pinned commit or update _third_party.toml. "
-            f"To bypass for this run, set ULTRON_ALLOW_COMMIT_DRIFT=1."
+            f"To bypass for this run, set EDITH_ALLOW_COMMIT_DRIFT=1."
         )
         if os.environ.get("ULTRON_ALLOW_COMMIT_DRIFT") == "1":
             LOGGER.warning(msg)

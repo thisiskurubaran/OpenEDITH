@@ -1,12 +1,12 @@
 # Desktop auto-update
 
-!!! warning "Off in Open Edith"
+!!! warning "Off in Open EDITH"
     The updater is turned off. `frontend/src-tauri/tauri.conf.json` has no
     public key and no endpoint, so the app never fetches updates. It stays
-    off until Open Edith has its own signing key and release workflow. The
+    off until Open EDITH has its own signing key and release workflow. The
     rest of this page describes how it works once that is set up.
 
-The Open Edith desktop app ships with [Tauri's updater
+The Open EDITH desktop app ships with [Tauri's updater
 plugin](https://v2.tauri.app/plugin/updater/), which checks for new
 versions on launch and every 30 minutes. When a newer signed build is
 available, the app prompts the user to download and install it.

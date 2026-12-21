@@ -4,7 +4,7 @@
  * differ between the two. A greeting must come first, because plain "Edith"
  * is often heard as "edit". "Ultron" no longer wakes it. */
 
-export const WAKE_WORD = 'Hey Edith';
+export const WAKE_WORD = 'Hey EDITH'; // as shown on screen; matching ignores case
 export const GREETING = '(hey|hi|hay|okay|ok)';
 export const NAME = '(edith|edyth|edythe|eadith|eddith|edit)';
 const PATTERN = `${GREETING}\\W*${NAME}`;

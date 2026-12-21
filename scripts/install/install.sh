@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh — Open Edith curl-pipe-bash installer.
+# install.sh — Open EDITH curl-pipe-bash installer.
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/scripts/install/install.sh | bash
@@ -57,7 +57,7 @@ case "$(uname -s 2>/dev/null)" in
         cat >&2 <<'EOF'
 install.sh: native Windows (Git Bash / MSYS2 / Cygwin) is not supported.
 
-Open Edith runs on Windows via WSL2 or natively. Two paths:
+Open EDITH runs on Windows via WSL2 or natively. Two paths:
 
   1. WSL2 (recommended for the CLI). One-time setup in an admin PowerShell:
 
@@ -82,7 +82,7 @@ if [[ "$(id -u)" -eq 0 ]]; then
     cat >&2 <<'EOF'
 install.sh: don't run as root.
 
-Open Edith installs to $HOME/.openjarvis, not /usr/local. Re-run as your
+Open EDITH installs to $HOME/.openjarvis, not /usr/local. Re-run as your
 regular user (without sudo).
 EOF
     exit 1
@@ -283,14 +283,14 @@ choose_analytics() {
 
     cat >&3 <<'EOF'
 
-Help improve Open Edith by sharing optional install and usage statistics.
+Help improve Open EDITH by sharing optional install and usage statistics.
 Data includes installation and feature usage, timings, token counts, error
 categories, environment metadata, and a random installation ID.
 Recipient: the PostHog analytics endpoint shown below.
 Privacy details: https://github.com/thisiskurubaran/OpenEDITH/blob/main/docs/telemetry.md
 You can disable sharing later: edith config set analytics.enabled false
 (then restart the server and reload the app).
-Declining does not change how Open Edith works.
+Declining does not change how Open EDITH works.
 EOF
     printf 'Analytics destination: %s\n' "$ANALYTICS_HOST" >&3
     local answer
@@ -754,7 +754,7 @@ ensure_path() {
     else
         rc="$HOME/.bashrc"
     fi
-    if grep -qE "^# (Open Edith|Ultron)$" "$rc" 2>/dev/null; then
+    if grep -qE "^# (Open EDITH|Open Edith|Ultron)$" "$rc" 2>/dev/null; then
         # rc already has our PATH line from a prior install; just remind.
         PATH_MODIFIED=1
         PATH_MODIFIED_RC="$rc"
@@ -762,7 +762,7 @@ ensure_path() {
     fi
     {
         echo ''
-        echo '# Open Edith'
+        echo '# Open EDITH'
         echo 'export PATH="$HOME/.local/bin:$PATH"'
     } >> "$rc"
     PATH_MODIFIED=1
@@ -797,7 +797,7 @@ PYEOF
 }
 
 # ---- run ----
-echo "Open Edith installer"
+echo "Open EDITH installer"
 echo "  install dir: $OPENJARVIS_HOME"
 echo "  WSL2:        $WSL"
 echo
@@ -806,10 +806,10 @@ choose_analytics
 beacon "install_started"
 
 step install_uv         "Install uv"            install_uv
-step clone_repo         "Clone Open Edith"      clone_repo
+step clone_repo         "Clone Open EDITH"      clone_repo
 step copy_scripts       "Copy install scripts"  copy_scripts
 step create_venv        "Create venv"           create_venv
-step editable_install   "Install Open Edith"    editable_install
+step editable_install   "Install Open EDITH"    editable_install
 step install_ollama     "Install Ollama"        install_ollama
 step start_ollama       "Start Ollama daemon"   start_ollama
 step pull_default_model "Pull qwen3.5:2b"       pull_default_model

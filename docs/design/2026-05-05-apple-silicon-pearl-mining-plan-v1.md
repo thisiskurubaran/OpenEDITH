@@ -1508,7 +1508,7 @@ plugin. v3 may add a native Metal kernel. **Neither is shipped today.**
 ## Install
 
 ```bash
-# from your Open Edith repo
+# from your Open EDITH repo
 uv sync --extra mining-pearl-cpu
 ```
 

@@ -6,6 +6,11 @@ from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _pkg_version
 from typing import TYPE_CHECKING, Any
 
+from ultron.edith_env import apply_edith_names
+
+# EDITH_* settings stand in for the older ULTRON_* names before any module reads them.
+apply_edith_names()
+
 if TYPE_CHECKING:
     from ultron.sdk import MemoryHandle, SystemBuilder, Ultron, UltronSystem
 

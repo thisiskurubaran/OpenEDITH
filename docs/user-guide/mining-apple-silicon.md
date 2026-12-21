@@ -1,6 +1,6 @@
 # Mining Pearl on Apple Silicon (and other CPU hosts)
 
-Open Edith can mine the [Pearl](https://github.com/pearl-research-labs/pearl) chain
+Open EDITH can mine the [Pearl](https://github.com/pearl-research-labs/pearl) chain
 on Apple Silicon Macs (M1/M2/M3/M4) using the `cpu-pearl` provider. **This is
 v1**: decoupled CPU mining. Your existing local LLM workflow (Ollama, MLX-LM,
 llama.cpp, vLLM) is untouched; mining runs in the background as a separate
@@ -56,7 +56,7 @@ uv pip install ../miner/miner-utils ../miner/pearl-gateway ../miner/miner-base
 ## Configure
 
 Create a Pearl wallet and start a synced `pearld` separately using Pearl's
-README. Then write Open Edith' mining config:
+README. Then write Open EDITH' mining config:
 
 ```bash
 export PEARLD_RPC_PASSWORD="rpcpass"

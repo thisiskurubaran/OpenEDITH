@@ -212,6 +212,32 @@ def inject_credentials(path: Path | None = None) -> None:
                 os.environ[k] = v
 
 
+def inject_keys_file(path: Path | None = None) -> None:
+    """Load ~/.openjarvis/cloud-keys.env into os.environ. Call at server startup.
+
+    Lines are ``NAME=value``; blank lines and ``#`` comments are skipped, as are
+    empty values. A variable already set in the environment wins. Values are
+    never logged.
+    """
+    path = path or get_config_dir() / "cloud-keys.env"
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except OSError:
+        return
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        name, value = (part.strip() for part in line.split("=", 1))
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
+            value = value[1:-1]
+        if name and value and name not in os.environ:
+            os.environ[name] = value
+    from ultron.edith_env import apply_edith_names
+
+    apply_edith_names()
+
+
 def get_tool_credential(
     tool_name: str,
     key: str,

@@ -7,7 +7,7 @@ search:
 
 # Python SDK
 
-The Open Edith Python SDK provides a high-level interface for interacting with local inference engines, managing memory, and running agent workflows. The primary entry point is the `Ultron` class.
+The Open EDITH Python SDK provides a high-level interface for interacting with local inference engines, managing memory, and running agent workflows. The primary entry point is the `Ultron` class.
 
 ## Installation
 
@@ -30,7 +30,7 @@ j.close()
 
 ---
 
-## Open Edith Class
+## Open EDITH Class
 
 ### Constructor
 
@@ -74,7 +74,7 @@ j = Ultron(config_path="/path/to/config.toml")
 | Property  | Type           | Description                       |
 |-----------|----------------|-----------------------------------|
 | `config`  | `UltronConfig` | The active configuration object   |
-| `version` | `str`          | The Open Edith version string     |
+| `version` | `str`          | The Open EDITH version string     |
 | `memory`  | `MemoryHandle` | Proxy for memory operations       |
 
 ---

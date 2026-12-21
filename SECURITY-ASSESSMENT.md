@@ -4,14 +4,14 @@
 |---|---|
 | **Scope** | The assistant stack on `127.0.0.1` and this source tree |
 | **Method** | Vulnerability scanning, OWASP Top 10, OWASP LLM Top 10 (2025), data-protection review; `nuclei`, `npm audit`, `pip-audit`, `bandit`, `detect-secrets` |
-| **Origin** | Carried out on [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) by its author. Open Edith's changes since then are listed [below](#changes-since-the-assessment) |
+| **Origin** | Carried out on [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) by its author. Open EDITH's changes since then are listed [below](#changes-since-the-assessment) |
 | **Result** | No critical, high or medium findings. Open items are hardening |
 
 For how to report a problem, see [SECURITY.md](SECURITY.md).
 
 ## Changes since the assessment
 
-Open Edith added these controls after the assessment. They have tests but have not had an independent review:
+Open EDITH added these controls after the assessment. They have tests but have not had an independent review:
 
 - **Owner voice lock.** Mandatory enrollment with a check sentence; a fail-closed voice check; polite, rate-limited refusals; a 6–12 digit PIN stored as a salted scrypt hash with a lockout after 5 wrong tries.
 - **Request gate.** `/v1/ultron/reply` and `/v1/ultron/reply/stream` need a single-use voice pass, a PIN unlock session, the desktop app's key or the lock turned off. Anything else gets `423 Locked`.

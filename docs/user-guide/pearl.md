@@ -1,6 +1,6 @@
 # Pearl CLI Integration
 
-Open Edith includes a thin `ultron pearl` wrapper for Pearl's native command
+Open EDITH includes a thin `ultron pearl` wrapper for Pearl's native command
 line tools. It does not replace Pearl's node or wallet; it makes the common
 commands discoverable from the same CLI users use for mining.
 
@@ -26,7 +26,7 @@ ultron pearl ctl -- --help
 
 These map directly to:
 
-| Open Edith command | Pearl binary |
+| Open EDITH command | Pearl binary |
 |---|---|
 | `ultron pearl node` | `pearld` |
 | `ultron pearl wallet` | `oyster` |
@@ -53,6 +53,6 @@ serving TLS with a local certificate.
 
 ## Boundary
 
-`ultron mine` is the Open Edith mining lifecycle. `ultron pearl` is an escape
+`ultron mine` is the Open EDITH mining lifecycle. `ultron pearl` is an escape
 hatch to Pearl's native node, wallet, and RPC tools. For advanced node or
 wallet administration, Pearl's own help output is the source of truth.

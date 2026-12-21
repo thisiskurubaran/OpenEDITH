@@ -31,7 +31,7 @@ describe('connector lifecycle status', () => {
   it('renders pending cleanup without a competing sync action', () => {
     const html = renderStatus({ ...baseStatus, state: 'stopping' });
 
-    expect(html).toContain('Disconnect pending');
+    expect(html).toContain('Disconnecting after the current sync stops');
     expect(html).toContain('cleaned up before this source disconnects');
     expect(html).not.toContain('<button');
   });

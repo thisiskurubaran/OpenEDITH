@@ -1,6 +1,6 @@
 # CLI Reference
 
-Open Edith provides a command-line interface through the `ultron` command. Built on [Click](https://click.palletsprojects.com/), it offers subcommands for querying models, managing memory, running benchmarks, and serving an OpenAI-compatible API.
+Open EDITH provides a command-line interface through the `ultron` command. Built on [Click](https://click.palletsprojects.com/), it offers subcommands for querying models, managing memory, running benchmarks, and serving an OpenAI-compatible API.
 
 ## Global Options
 
@@ -138,14 +138,14 @@ If you explicitly select an agent, the image is
 ignored and a note is printed — re-run with `--agent ""` to force direct mode.
 
 The Ollama context window can be tuned for large images or long prompts with
-the `ULTRON_NUM_CTX` environment variable (default `16384`):
+the `EDITH_NUM_CTX` environment variable (default `16384`):
 
 ```bash
-ULTRON_NUM_CTX=8192 ultron ask --screen "What's on my screen?"
+EDITH_NUM_CTX=8192 ultron ask --screen "What's on my screen?"
 ```
 
 !!! note "Keep vision on-device"
-    Images are sensitive. Open Edith prints a privacy warning before sending
+    Images are sensitive. Open EDITH prints a privacy warning before sending
     an image to a non-local engine, so a screenshot never leaves your machine
     unnoticed. Use a local engine (e.g. `ollama` with `gemma3:4b`) to keep
     vision fully local.
@@ -246,7 +246,7 @@ ultron model pull qwen3:8b
 
 ## `ultron pearl`
 
-Access Pearl's native node, wallet, and RPC tools from the Open Edith CLI.
+Access Pearl's native node, wallet, and RPC tools from the Open EDITH CLI.
 
 ```bash
 ultron pearl doctor
@@ -259,7 +259,7 @@ ultron pearl address
 All Pearl wrapper commands use the `ultron pearl <command>` shape. The
 pass-through commands map to Pearl's native binaries:
 
-| Open Edith command | Pearl binary | Use |
+| Open EDITH command | Pearl binary | Use |
 |--------------------|--------------|-----|
 | `ultron pearl doctor` | n/a | Check whether `pearld`, `oyster`, and `prlctl` are discoverable |
 | `ultron pearl node` | `pearld` | Run the Pearl full node |

@@ -12,7 +12,7 @@ Only the latest `main` is supported. There are no release builds yet.
 
 ## Security model
 
-Open Edith runs on your own PC and acts on it, so the defaults are strict:
+Open EDITH runs on your own PC and acts on it, so the defaults are strict:
 
 | Area | Default |
 |---|---|

@@ -44,7 +44,7 @@ export function Layout() {
             className="w-1.5 h-1.5 rounded-full shrink-0"
             style={{ background: 'var(--color-error)' }}
           />
-          <span>Cannot reach Edith backend</span>
+          <span>Can’t reach the EDITH server. Start it with <code className="font-mono">edith gui</code>, or change its address.</span>
           <button
             onClick={() => navigate('/settings')}
             className="text-sm underline cursor-pointer ml-auto shrink-0"

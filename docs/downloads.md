@@ -1,11 +1,11 @@
 ---
 title: Downloads
-description: Get the Open Edith desktop app, browser app, CLI or Python SDK
+description: Get the Open EDITH desktop app, browser app, CLI or Python SDK
 ---
 
 # Downloads
 
-Open Edith runs on your hardware. Choose the interface that fits your workflow.
+Open EDITH runs on your hardware. Choose the interface that fits your workflow.
 
 ---
 
@@ -23,7 +23,7 @@ processing happens on your local machine — the app connects to the backend you
 
 ### Download
 
-Open Edith has no release builds yet. Build the desktop app from source (below), or use the [browser app](#browser-app).
+Open EDITH has no release builds yet. Build the desktop app from source (below), or use the [browser app](#browser-app).
 
 ### What's included
 
