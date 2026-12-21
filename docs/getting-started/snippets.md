@@ -1,11 +1,11 @@
 ---
 title: Code Snippets
-description: Copy-paste patterns for common Ultron tasks
+description: Copy-paste patterns for common Open Edith tasks
 ---
 
 # Code Snippets
 
-Ready-to-use patterns for the most common Ultron tasks. Each snippet is self-contained and copy-pasteable.
+Ready-to-use patterns for the most common Open Edith tasks. Each snippet is self-contained and copy-pasteable.
 
 ## Ask a Question (3 lines)
 

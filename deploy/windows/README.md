@@ -1,24 +1,24 @@
-# Ultron on native Windows
+# Open Edith server on native Windows
 
-Phase-1 of the native-Windows-support RFC (#298). Mirrors the Linux
-(`deploy/systemd/`) and macOS (`deploy/launchd/`) deployments — but for
-PowerShell, without WSL2 or Docker.
+Installs the Open Edith server on Windows with PowerShell, without WSL2 or Docker, and can start it at logon. It mirrors the Linux (`deploy/systemd/`) and macOS (`deploy/launchd/`) setups.
+
+For the desktop app with the orb and tray, see the [quick start](../../README.md#quick-start).
 
 ## One-liner install
 
 In an elevated-or-regular PowerShell:
 
 ```powershell
-irm https://thisiskurubaran.github.io/OpenEDITH/install.ps1 | iex
+irm https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/deploy/windows/install.ps1 | iex
 ```
 
 What it does:
 
 1. Refuses non-Windows hosts and Windows < 10 1809.
-2. Checks Python 3.11 – 3.13 (3.14 has no numpy wheels yet — see #432).
+2. Checks Python 3.11 – 3.13 (3.14 has no numpy wheels yet).
 3. Checks `git` on PATH.
 4. Installs `uv` (https://astral.sh/uv) if absent.
-5. Clones the Ultron repository to `%LOCALAPPDATA%\Ultron`
+5. Clones the repository to `%LOCALAPPDATA%\Ultron`
    (override with `$env:OPENJARVIS_HOME`).
 6. Runs `uv sync --extra desktop --group desktop-native` so the FastAPI server,
    speech backend, and native extension are importable.
@@ -39,7 +39,7 @@ absent:
 
 ```powershell
 $env:OPENJARVIS_SKIP_SERVICE = '1'
-irm https://thisiskurubaran.github.io/OpenEDITH/install.ps1 | iex
+irm https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/deploy/windows/install.ps1 | iex
 ```
 
 The available env vars: `OPENJARVIS_SKIP_SERVICE`, `OPENJARVIS_SERVICE`,
@@ -54,7 +54,7 @@ remove the task with `ultron-service.ps1`:
 ```powershell
 $srv = "$env:LOCALAPPDATA\Ultron\src\deploy\windows\ultron-service.ps1"
 
-# install (idempotent — replaces existing)
+# install (safe to repeat: replaces the existing task)
 powershell -ExecutionPolicy Bypass -File $srv install
 
 # status
@@ -71,7 +71,7 @@ up if missed).
 
 ## Loopback vs LAN-exposed
 
-By default the scheduled task binds `127.0.0.1` — reachable only from
+By default the scheduled task binds `127.0.0.1`, reachable only from
 this machine, no API key required. This matches launchd parity (see
 `deploy/launchd/com.openjarvis.plist`).
 
@@ -86,7 +86,7 @@ powershell -ExecutionPolicy Bypass -File $srv install -ListenHost 0.0.0.0
 ```
 
 `ultron-service.ps1 install` refuses `-ListenHost 0.0.0.0` if
-`$env:OPENJARVIS_API_KEY` is unset — same guard as the systemd unit's
+`$env:OPENJARVIS_API_KEY` is unset, the same guard as the systemd unit's
 `EnvironmentFile=/etc/openjarvis/env`.
 
 ## Parity table
@@ -111,7 +111,7 @@ uv sync --extra desktop --group desktop-native
 Or re-run the installer with `-Force`:
 
 ```powershell
-irm https://thisiskurubaran.github.io/OpenEDITH/install.ps1 | iex
+irm https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/deploy/windows/install.ps1 | iex
 # (then re-run with the file directly, passing -Force)
 ```
 
@@ -122,5 +122,5 @@ powershell -ExecutionPolicy Bypass -File "$env:LOCALAPPDATA\Ultron\src\deploy\wi
 Remove-Item -Recurse -Force "$env:LOCALAPPDATA\Ultron"
 ```
 
-Uninstalling does NOT remove `uv` (it's a separate tool — you may have
+Uninstalling does NOT remove `uv` (it's a separate tool, and you may have
 other Python projects using it).

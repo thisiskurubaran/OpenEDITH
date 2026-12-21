@@ -1,11 +1,11 @@
 ---
 title: Configuration
-description: Complete reference for Ultron configuration
+description: Complete reference for Open Edith configuration
 ---
 
 # Configuration
 
-Ultron uses a TOML configuration file to control engine selection, model identity, memory backends, agent behavior, and more. This page is the complete reference for every configuration option, organized by primitive.
+Open Edith uses a TOML configuration file to control engine selection, model identity, memory backends, agent behavior, and more. This page is the complete reference for every configuration option, organized by primitive.
 
 ## Config File Location
 
@@ -15,11 +15,11 @@ The configuration file lives at:
 ~/.openjarvis/config.toml
 ```
 
-Ultron creates the `~/.openjarvis/` directory and populates it with a default config when you run `ultron init`.
+Open Edith creates the `~/.openjarvis/` directory and populates it with a default config when you run `ultron init`.
 
-## Relocating the Ultron directory
+## Relocating the Open Edith directory
 
-Ultron keeps **all** of its state — config, databases, caches, logs,
+Open Edith keeps **all** of its state — config, databases, caches, logs,
 credentials, skills, recipes, connectors — under a **single root** so it never
 clutters your home directory beyond one folder. By default that root is
 `~/.openjarvis`, but you can move it.
@@ -50,7 +50,7 @@ ultron config path
 !!! note "Migration"
     Because the default is unchanged, **no data migration is required** for
     existing installs. If you set `OPENJARVIS_HOME` (or `XDG_DATA_HOME`) on a
-    machine that already has data in `~/.openjarvis`, Ultron will look in
+    machine that already has data in `~/.openjarvis`, Open Edith will look in
     the new location and not see your old data — move it yourself if you want
     to keep it: `mv ~/.openjarvis "$OPENJARVIS_HOME"`.
 
@@ -142,7 +142,7 @@ host = "http://localhost:30000"
 | `binary_path` | string | `""` | Path to the llama.cpp binary, if not on `$PATH`. |
 
 !!! tip "Engine fallback"
-    If the configured default engine is unreachable, Ultron automatically probes all registered engines and falls back to any healthy one.
+    If the configured default engine is unreachable, Open Edith automatically probes all registered engines and falls back to any healthy one.
 
 !!! note "Backward compatibility"
     The old flat field names (`ollama_host`, `vllm_host`, `llamacpp_host`, `llamacpp_path`, `sglang_host`) are still accepted as backward-compatible properties. New configurations should use the nested sub-section format.
@@ -193,7 +193,7 @@ max_tokens = 1024
 | `repetition_penalty` | float | `1.0` | Penalize repeated tokens. Values > 1 reduce repetition. |
 | `stop_sequences` | string | `""` | Comma-separated stop strings. Generation halts when any stop string is produced. |
 
-When both `default_model` and `fallback_model` are empty, Ultron uses the configured router policy (see `[learning]`) to select a model from those available on the active engine.
+When both `default_model` and `fallback_model` are empty, Open Edith uses the configured router policy (see `[learning]`) to select a model from those available on the active engine.
 
 ### Engine Selection Priority
 
@@ -681,7 +681,7 @@ enforce_tool_confirmation = true
 
 ## Hardware Auto-Detection
 
-When you run `ultron init`, Ultron probes your system to detect available hardware. The detection runs in this order:
+When you run `ultron init`, Open Edith probes your system to detect available hardware. The detection runs in this order:
 
 ### GPU Detection
 
@@ -1102,7 +1102,7 @@ The `default_tools` name still works via a backward-compatible property.
 
 ## Programmatic Configuration
 
-You can configure Ultron entirely from Python without a TOML file:
+You can configure Open Edith entirely from Python without a TOML file:
 
 ```python
 from ultron import Ultron
@@ -1155,7 +1155,7 @@ j = Ultron(config_path="/path/to/my-config.toml")
 
 ## Environment Variables
 
-Ultron respects the following environment variables:
+Open Edith respects the following environment variables:
 
 | Variable | Description |
 |----------|-------------|

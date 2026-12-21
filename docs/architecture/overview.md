@@ -1,13 +1,13 @@
 ---
 title: Architecture Overview
-description: The five-primitive architecture behind Ultron — Intelligence, Engine, Agents, Tools, and Learning
+description: The five-primitive architecture behind Open Edith — Intelligence, Engine, Agents, Tools, and Learning
 search:
   boost: 2
 ---
 
 # Architecture Overview
 
-Ultron is a research framework for studying on-device AI systems. Its architecture is organized around **five core abstractions** -- Intelligence, Engine, Agentic Logic, Memory, and Learning -- that work together through trace-driven feedback.
+Open Edith is a research framework for studying on-device AI systems. Its architecture is organized around **five core abstractions** -- Intelligence, Engine, Agentic Logic, Memory, and Learning -- that work together through trace-driven feedback.
 
 ![OpenJarvis Architecture](../assets/OpenJarvis_Architecture.png)
 
@@ -51,7 +51,7 @@ The learning system is configured through nested sub-sections in `config.toml`: 
 
 ## The Registry Pattern
 
-All extensible components in Ultron use a **decorator-based registry** for runtime discovery. The pattern is implemented in `RegistryBase[T]`, a generic base class that provides isolated storage per typed subclass.
+All extensible components in Open Edith use a **decorator-based registry** for runtime discovery. The pattern is implemented in `RegistryBase[T]`, a generic base class that provides isolated storage per typed subclass.
 
 ```python
 from ultron.core.registry import EngineRegistry

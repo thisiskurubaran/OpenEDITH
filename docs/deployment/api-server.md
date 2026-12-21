@@ -1,6 +1,6 @@
 # API Server
 
-Ultron includes an OpenAI-compatible API server built on FastAPI and uvicorn. It exposes chat completion, model listing, and health check endpoints, making it a drop-in replacement for the OpenAI API when working with local models.
+Open Edith includes an OpenAI-compatible API server built on FastAPI and uvicorn. It exposes chat completion, model listing, and health check endpoints, making it a drop-in replacement for the OpenAI API when working with local models.
 
 ## Starting the Server
 
@@ -19,7 +19,7 @@ ultron serve
 ```
 
 For a cloud-hosted example, see [Deploy on Render](render.md). Its free-tier
-Blueprint is intended for evaluation only because local Ultron state is
+Blueprint is intended for evaluation only because local Open Edith state is
 ephemeral.
 
 The server reads defaults from `~/.openjarvis/config.toml` and auto-detects available engines and models. Override any option via CLI flags:
@@ -482,7 +482,7 @@ The server also reads from other config sections at startup:
 
 ## Running Behind a Reverse Proxy
 
-For production deployments, run Ultron behind a reverse proxy like Nginx or Caddy for TLS termination, rate limiting, and authentication.
+For production deployments, run Open Edith behind a reverse proxy like Nginx or Caddy for TLS termination, rate limiting, and authentication.
 
 ### Nginx
 

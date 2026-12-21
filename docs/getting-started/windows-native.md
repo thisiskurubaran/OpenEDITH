@@ -51,7 +51,7 @@ on an Apple silicon Mac. Download the installer artifact from the PR's Actions
 run, then check:
 
 1. Settings → System → About identifies an ARM-based processor.
-2. The installer completes and Ultron launches.
+2. The installer completes and Open Edith launches.
 3. Local setup completes with a small model; chat streams and Stop cancels.
 4. Settings, conversation history, and relaunch work as on the x64 app.
 5. In Task Manager's Details tab, enable the Architecture column: the desktop

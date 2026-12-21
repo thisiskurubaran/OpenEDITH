@@ -1,10 +1,10 @@
 # launchd Service (macOS)
 
-Ultron includes a launchd property list (plist) for running the API server as a background service on macOS. This provides automatic startup at login, automatic restart if the process exits, and log capture.
+Open Edith includes a launchd property list (plist) for running the API server as a background service on macOS. This provides automatic startup at login, automatic restart if the process exits, and log capture.
 
 ## Prerequisites
 
-Before installing the service, ensure that Ultron is installed and the `ultron` command is available at `/usr/local/bin/ultron`. If you installed via `uv` or `pip` with a different prefix, adjust the path in the plist accordingly.
+Before installing the service, ensure that Open Edith is installed and the `ultron` command is available at `/usr/local/bin/ultron`. If you installed via `uv` or `pip` with a different prefix, adjust the path in the plist accordingly.
 
 ```bash
 git clone https://github.com/thisiskurubaran/OpenEDITH.git && cd OpenEDITH && uv sync --extra server
@@ -245,7 +245,7 @@ launchctl load ~/Library/LaunchAgents/com.openjarvis.plist
 
 ## System-Wide Installation
 
-The instructions above install the service as a **user agent** (runs only when you are logged in). To run Ultron as a system-wide daemon that starts at boot regardless of user login:
+The instructions above install the service as a **user agent** (runs only when you are logged in). To run Open Edith as a system-wide daemon that starts at boot regardless of user login:
 
 1. Copy the plist to `/Library/LaunchDaemons/` (requires `sudo`).
 2. Set the file ownership to `root:wheel`.

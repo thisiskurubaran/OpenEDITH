@@ -1,6 +1,6 @@
 # Telemetry
 
-Ultron offers **optional external usage analytics** so the team can
+Open Edith offers **optional external usage analytics** so the team can
 see where the product breaks, what features people actually use, and
 how to make it better. This page documents exactly what is and isn't
 collected, where the data goes, and how to enable or disable it.
@@ -135,13 +135,13 @@ recording are disabled. Installer beacons use fixed fields assembled separately.
 ## Where the data goes
 
 - The default runtime and Bash installer endpoint is
-  ``, configured for the Ultron team's
+  ``, configured for the Open Edith team's
   PostHog project.
 - Runtime deployments can override `[analytics] host`; installer deployments
   can override `OPENJARVIS_ANALYTICS_HOST`. A configured endpoint alone does
   not establish its hosting provider or server logging settings.
 - **Never** sold, shared with advertisers, or used for anything other
-  than improving Ultron.
+  than improving Open Edith.
 
 ## Retention
 
@@ -180,5 +180,5 @@ previous UUID remain on the receiving service until deleted there.
   `[analytics]`) in `config.toml`.
 - The leaderboard / contest opt-in (`OptInModal.tsx`) is a separate,
   voluntary feature that publicly shares your energy and savings on
-  the Ultron leaderboard. It is **not** the same as analytics and
+  the Open Edith leaderboard. It is **not** the same as analytics and
   requires explicit opt-in with a display name and email.

@@ -1,6 +1,6 @@
 ---
 title: PC Voice Assistant & Agent Setup
-description: Official non-interactive setup path for the Ultron PC voice assistant and HUD
+description: Official non-interactive setup path for the Open Edith PC voice assistant and HUD
 search:
   boost: 3
 ---
@@ -65,7 +65,7 @@ Start Ollama and pull the default local fallback model:
 ollama pull qwen3.5:2b
 ```
 
-Initialize Ultron configuration non-interactively (no prompts, no telemetry opt-in):
+Initialize Open Edith configuration non-interactively (no prompts, no telemetry opt-in):
 
 ```bash
 uv run ultron init --engine ollama --no-download --no-analytics --force
@@ -141,7 +141,7 @@ curl -fsS http://127.0.0.1:8000/health
 
 ## Security defaults
 
-- **Loopback-only binding**: Ultron binds `127.0.0.1` by default and refuses non-loopback binds without `OPENJARVIS_API_KEY`.
+- **Loopback-only binding**: Open Edith binds `127.0.0.1` by default and refuses non-loopback binds without `OPENJARVIS_API_KEY`.
 - **Confirmation gates**: Destructive PC actions, outbound email sends, and risky browser clicks require explicit user confirmation before execution.
 - **Secret redaction**: API keys, tokens, and credentials are redacted before tool output reaches a cloud model or action log.
 - **Non-interactive Windows installer**: Automated environments on Windows can also invoke `deploy/windows/install.ps1 -SkipService` (or set `$env:OPENJARVIS_SKIP_SERVICE = '1'`).

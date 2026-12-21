@@ -1,195 +1,79 @@
-# Contributing to Ultron
+# Contributing to Open Edith
 
-Thank you for your interest in contributing to Ultron! This guide covers everything you need to know — from why to contribute, to how to submit your first pull request.
+Thanks for helping. This guide covers setup, the checks to run and how to open a pull request.
 
----
+## Before you start
 
-## Why Contribute?
+- **Small fixes** (typos, docs, a clear bug with a test): open a pull request directly.
+- **Anything larger** (a new feature, a refactor, a new dependency, a change to the voice lock or other security code): [open an issue](https://github.com/thisiskurubaran/OpenEDITH/issues/new/choose) first, so we can agree on the approach before you write it.
 
-Contributing to Ultron isn't just about code — it's about building the future of on-device AI together. Here's what you get:
+Security problems go through a private advisory, not an issue. See [SECURITY.md](SECURITY.md).
 
-### Paper Acknowledgment
+## Set up
 
-All contributors with merged pull requests will be acknowledged as contributors on the Ultron paper release.
-
-### Path to Maintainership
-
-Consistent contributors can grow into project maintainers:
-
-- **Contributor** — anyone with a merged PR
-- **Reviewer** — invited after 3+ merged PRs in a domain area, can review PRs
-- **Maintainer** — reviewers who demonstrate sustained engagement and good judgment
-
-### Recognition
-
-Contributors are recognized in release notes and on our GitHub repository.
-
----
-
-## Ways to Contribute
-
-### Good First Contributions
-
-These are great starting points for new contributors:
-
-- Documentation improvements and typo fixes
-- Bug reports with reproducible steps
-- New eval datasets and scorers
-- Test coverage improvements
-
-Look for issues labeled [`good-first-issue`](https://github.com/thisiskurubaran/OpenEDITH/labels/good-first-issue).
-
-### Ideal Contributions
-
-- Bug fixes with tests
-- Performance improvements
-- New tools, engines, or agents following the [registry pattern](docs/development/contributing.md#registry-pattern)
-- New channel integrations (Telegram, Discord, Slack, etc.)
-
-### Harder to Review
-
-These require more context and review time. **Please open an issue for discussion before starting a PR:**
-
-- New primitives or major extensions to existing ones
-- Large refactors
-- Changes to core abstractions (`BaseAgent`, `InferenceEngine`, etc.)
-
-### May Not Be Accepted
-
-To avoid wasted effort, note that PRs in these categories are unlikely to be merged:
-
-- Changes that break backwards compatibility in the public API
-- Changes that add significant new dependencies without justification
-- Changes that add friction to the user experience
-
----
-
-## Getting Started
-
-### Prerequisites
-
-| Requirement | Version | Notes |
-|---|---|---|
-| Python | 3.11–3.13 | Required |
-| [uv](https://docs.astral.sh/uv/) | Latest | Package manager |
-| Node.js | 22+ | Only needed for ClaudeCodeAgent and WhatsApp channel |
-
-### Setup
+You need [uv](https://docs.astral.sh/uv/), Python 3.11–3.13 and [Node.js](https://nodejs.org) 22+.
 
 ```bash
 git clone https://github.com/thisiskurubaran/OpenEDITH.git
 cd OpenEDITH
 uv sync --extra dev
+npm --prefix frontend install
+uv run pre-commit install           # runs Ruff on every commit
 ```
 
-### Pre-commit Hooks
+To run the app while you work, see the [quick start](README.md#quick-start).
 
-We use [pre-commit](https://pre-commit.com/) to run linting and formatting checks before each commit:
+## Checks
+
+Run these before you push. Continuous integration is switched off on this fork for now, so these local runs are the gate.
 
 ```bash
-uv run pre-commit install
+uv run pytest tests/ -q                     # Python tests
+uv run ruff check src/ tests/               # lint
+uv run ruff format --check src/ tests/      # formatting
+npm --prefix frontend test                  # frontend tests (Vitest)
+npm --prefix frontend run build             # type-check and build
 ```
 
-This installs Git hooks that automatically run [Ruff](https://docs.astral.sh/ruff/) on every commit. If the hooks fail, fix the issues and commit again.
+A few tests depend on the native Rust extension or optional extras and fail without them. Compare against `main` if a failure looks unrelated to your change.
 
-For detailed development setup, code conventions, and project structure, see the [Development Guide](docs/development/contributing.md).
+## Making changes
 
----
+- **One change per pull request.** One fix, feature or refactor.
+- **Add tests** for new code paths. Tests in `tests/` mirror the layout of `src/ultron/`.
+- **Keep internal names.** The `ultron` package, CLI and `ULTRON_*` settings come from upstream; renaming them makes upstream updates hard to merge. Change user-visible text only.
+- **New components** (engines, tools, agents, channels) register through the registries in `src/ultron/core/registry.py`. See the [development guide](docs/development/contributing.md).
+- **Security-sensitive code** (`voice_id.py`, `voice_lock.py`, `phone_link.py`, `owner_lock.py`, the route guards in `server/ultron_brain.py`) must fail closed and needs tests for the refusal paths, not just the happy path.
+- **Frontend changes** to the voice page should be checked in a browser, not only by the build.
 
-## Claiming Issues
+## Commit messages
 
-1. Browse the [Roadmap](https://thisiskurubaran.github.io/OpenEDITH/development/roadmap/) for an item that interests you
-2. Check if a [GitHub issue](https://github.com/thisiskurubaran/OpenEDITH/issues) already exists for it — if not, [open one](https://github.com/thisiskurubaran/OpenEDITH/issues/new/choose) describing what you'd like to work on
-3. Comment **"take"** on the issue to get auto-assigned
-4. Fork, branch, and start working
-
-If you've claimed an issue but can't finish it, please leave a comment so someone else can pick it up.
-
----
-
-## Proposing Changes
-
-### Trivial Changes
-
-For small fixes (typos, doc improvements, simple bug fixes), go ahead and open a PR directly.
-
-### Non-trivial Changes
-
-For larger changes — new features, refactors, new dependencies — **open an issue first** to discuss the approach. This saves everyone time by catching design issues early.
-
-Use the appropriate [issue template](https://github.com/thisiskurubaran/OpenEDITH/issues/new/choose):
-- **Bug Report** — for bugs with reproduction steps
-- **Feature Request** — for new functionality
-- **New Eval Dataset** — for contributing benchmarks
-
----
-
-## Pull Request Process
-
-### Before Submitting
-
-1. Run the full test suite:
-   ```bash
-   uv run pytest tests/ -v
-   ```
-2. Run the linter:
-   ```bash
-   uv run ruff check src/ tests/
-   ```
-3. Run the formatter:
-   ```bash
-   uv run ruff format --check src/ tests/
-   ```
-4. Add tests for new functionality
-5. Follow the [registry pattern](docs/development/contributing.md#registry-pattern) for new components
-
-### Commit Messages
-
-We use [Conventional Commits](https://www.conventionalcommits.org/):
+Use a one-line summary in plain words, under 72 characters where you can, and add detail in the body:
 
 ```
-feat: add FAISS memory backend
-fix: handle empty tool responses in orchestrator
-docs: update engine discovery documentation
-test: add coverage for BM25 backend
-refactor: simplify agent base class helpers
+Hold risky actions for an Approve click or the PIN
+
+- A spoken "yes" runs a held action only after a PIN unlock
+- New /v1/ultron/approvals routes for the on-screen click
 ```
 
-Keep the first line under 72 characters. Reference relevant issues (e.g., `fixes #42`).
+Reference issues in the body (`Fixes #42`).
 
-### What Makes a Good PR
+## Pull requests
 
-- **Focused** — one feature, fix, or refactor per PR
-- **Tested** — includes unit tests covering new code paths
-- **Documented** — updates docstrings and docs if adding public API
-- **Backwards compatible** — avoids breaking existing interfaces without discussion
+Fill in the [pull request template](.github/pull_request_template.md): what changed, why, and how you tested it. A reviewer looks for:
 
----
+- the change does what the description says,
+- tests cover it, including failure cases,
+- nothing weakens the voice lock, the route guards or the `127.0.0.1`-only default,
+- no secrets, personal data or new tracking.
 
-## Contribution Areas
+Reviewers use [REVIEW.md](REVIEW.md) as their checklist.
 
-Ultron is built on five composable primitives. Here's where you can contribute:
+## Code of conduct
 
-| Area | What to Build | Guide |
-|---|---|---|
-| **Intelligence** | Model catalog entries, routing strategies | [Dev Guide](docs/development/contributing.md) |
-| **Engines** | New inference backends (e.g., TensorRT, ONNX) | [Dev Guide](docs/development/contributing.md) |
-| **Agents** | New agent types, agent improvements | [Dev Guide](docs/development/contributing.md) |
-| **Tools** | New tools (browser, API clients, etc.) | [Dev Guide](docs/development/contributing.md) |
-| **Learning** | Router policies, reward functions, training | [Dev Guide](docs/development/contributing.md) |
-| **Evals** | New datasets, scorers, benchmark configs | [Dev Guide](docs/development/contributing.md) |
-| **Channels** | Chat platform integrations | [Dev Guide](docs/development/contributing.md) |
-| **Rust Port** | PyO3 bindings, crate parity with Python | See `rust/` directory |
+This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By taking part, you agree to it.
 
----
+## License
 
-## Code of Conduct
-
-This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.md). By participating, you agree to uphold this code.
-
----
-
-## Questions?
-
-- Open a [Discussion](https://github.com/thisiskurubaran/OpenEDITH/discussions) for questions and help
-- Check the [documentation](https://thisiskurubaran.github.io/OpenEDITH/) for guides and API reference
+By contributing, you agree that your contributions are licensed under the [Apache License 2.0](LICENSE).

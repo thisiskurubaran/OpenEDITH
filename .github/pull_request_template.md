@@ -1,16 +1,17 @@
-## What does this PR do?
+## What changed
 
-<!-- Brief description of the change and its motivation -->
+<!-- What this pull request does, and why. Link the issue: Fixes #123 -->
 
-## How was this tested?
+## How it was tested
 
-<!-- Describe tests added or manual testing performed -->
+<!-- Tests added, and any manual checks (for the voice page: checked in a browser?) -->
 
 ## Checklist
 
-- [ ] Tests pass (`uv run pytest tests/ -v`)
-- [ ] Linter passes (`uv run ruff check src/ tests/`)
-- [ ] Formatter passes (`uv run ruff format --check src/ tests/`)
-- [ ] New/changed public API has docstrings
-- [ ] Follows registry pattern (if adding new component)
-- [ ] Documentation updated (if applicable)
+- [ ] `uv run pytest tests/ -q` passes (or failures are unrelated and noted above)
+- [ ] `uv run ruff check src/ tests/` and `uv run ruff format --check src/ tests/` pass
+- [ ] `npm --prefix frontend test` and `npm --prefix frontend run build` pass (frontend changes)
+- [ ] New code paths have tests, including refusal paths for security code
+- [ ] Nothing weakens the voice lock, route guards, risky-action approvals or the `127.0.0.1` default
+- [ ] No secrets, personal data or new tracking
+- [ ] Docs updated if behaviour changed
