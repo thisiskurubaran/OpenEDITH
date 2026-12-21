@@ -7,14 +7,26 @@ other people) are ignored.
 
 Model: WeSpeaker ResNet34 trained on VoxCeleb (CC BY 4.0), run with onnxruntime.
 Input is 80-band Kaldi-style log-mel filterbanks, computed here with numpy.
-Without the model or a voiceprint, everyone is let through (the feature is off).
+
+Two ways to ask "is this the owner?":
+- ``check()`` (the owner voice lock): fails closed. No voiceprint, no model, a
+  model error or a clip too short to score all mean "don't act", with a reason.
+- ``is_owner()`` (upstream): fails open. Kept only until every caller has moved
+  to ``check()``.
+
+The voiceprint stays on this PC (owner-only file permissions); it is never sent
+anywhere or stored in the repo.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import threading
+import time
+from dataclasses import dataclass
 from functools import lru_cache
+from typing import Literal
 
 import numpy as np
 
@@ -30,11 +42,20 @@ THRESHOLD = float(os.environ.get("ULTRON_VOICE_ID", "0.3"))
 MIN_SECONDS = 0.8  # shorter clips ("yes", "stop") can't be judged: let them through
 SR = 16000
 # Read-aloud lines for learning a voice, like phone assistants use.
+# Each includes the wake word, so the voiceprint knows how the owner says it.
 LINES = [
-    "Ultron, what's the weather like today?",
-    "Ultron, open my email and read the latest message.",
-    "Ultron, set a timer for ten minutes and remind me to stretch.",
+    "Hey Edith, what's the weather like today?",
+    "Hey Edith, open my email and read the latest message.",
+    "Hey Edith, set a timer for ten minutes and remind me to stretch.",
 ]
+# Read once more after LINES: scored against the new voiceprint before it is saved.
+VERIFY_LINE = "Hey Edith, this is my voice, please remember it."
+# What a stranger hears after the wake word: short, polite, nothing personal.
+REFUSALS = (
+    "Sorry, I only take requests from my owner.",
+    "I don't recognise your voice, so I can't help with that.",
+)
+REFUSAL_GAP_S = 30.0  # refuse out loud at most this often
 
 
 @lru_cache(maxsize=1)
@@ -117,12 +138,60 @@ def embed(audio: np.ndarray) -> np.ndarray:
     return out / np.linalg.norm(out)
 
 
+def _save_print(voiceprint: np.ndarray) -> None:
+    """Write the voiceprint readable by this user only (0700 folder, 0600 file)."""
+    DIR.mkdir(parents=True, exist_ok=True)
+    try:
+        DIR.chmod(0o700)
+    except OSError:  # e.g. a filesystem without POSIX modes
+        pass
+    tmp = PRINT.with_name(PRINT.stem + ".part.npy")
+    np.save(tmp, voiceprint)
+    try:
+        tmp.chmod(0o600)
+    except OSError:
+        pass
+    tmp.replace(PRINT)
+    _owner.cache_clear()
+
+
 def enroll(clips: list[np.ndarray]) -> None:
     """Save the owner's voiceprint: the average of a few clips of them talking."""
     mean = np.mean([embed(c) for c in clips], axis=0)
-    DIR.mkdir(parents=True, exist_ok=True)
-    np.save(PRINT, mean / np.linalg.norm(mean))
-    _owner.cache_clear()
+    _save_print(mean / np.linalg.norm(mean))
+
+
+@dataclass(frozen=True)
+class Enrollment:
+    saved: bool
+    reason: Literal["saved", "too_short", "no_match", "no_model", "error"]
+    score: float | None = None
+
+
+def enroll_verified(clips: list[np.ndarray], verify_clip: np.ndarray) -> Enrollment:
+    """Learn the owner's voice from ``clips`` (the LINES), then score ``verify_clip``
+    (VERIFY_LINE) against it. Saves only if that last one matches; an existing
+    voiceprint is left untouched otherwise."""
+    if len(clips) < len(LINES) or any(
+        _speech_seconds(c) < MIN_SECONDS for c in [*clips, verify_clip]
+    ):
+        return Enrollment(False, "too_short")
+    if not MODEL.exists():
+        return Enrollment(False, "no_model")
+    try:
+        mean = np.mean([embed(c) for c in clips], axis=0)
+        candidate = mean / np.linalg.norm(mean)
+        s = float(embed(verify_clip) @ candidate)
+    except Exception as exc:
+        log.warning("Voice enrollment failed: %s", exc)
+        return Enrollment(False, "error")
+    if s < THRESHOLD:
+        log.info(
+            "Enrollment check scored %.2f (threshold %.2f): not saved", s, THRESHOLD
+        )
+        return Enrollment(False, "no_match", s)
+    _save_print(candidate)
+    return Enrollment(True, "saved", s)
 
 
 def forget() -> bool:
@@ -160,8 +229,66 @@ def score(audio: np.ndarray) -> float | None:
     return float(embed(audio) @ _owner())
 
 
+Reason = Literal["owner", "stranger", "not_enrolled", "no_model", "too_short", "error"]
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """The lock's answer for one utterance. Act on it only when ``owner`` is True."""
+
+    owner: bool
+    reason: Reason
+    score: float | None = None
+
+
+def check(audio: np.ndarray) -> Verdict:
+    """Owner voice lock: is this clearly the owner speaking? Fails closed: anything
+    that can't be judged (no voiceprint yet, model missing or broken, a clip too
+    short to score) is refused, with the reason."""
+    try:
+        if _owner() is None:
+            return Verdict(False, "not_enrolled")
+        if not MODEL.exists():
+            return Verdict(False, "no_model")
+        if _speech_seconds(audio) < MIN_SECONDS:
+            return Verdict(False, "too_short")
+        s = float(embed(audio) @ _owner())
+    except Exception as exc:
+        log.warning("Voice lock check failed: %s", exc)
+        return Verdict(False, "error")
+    log.info("Voice lock score %.2f (threshold %.2f)", s, THRESHOLD)
+    return Verdict(s >= THRESHOLD, "owner" if s >= THRESHOLD else "stranger", s)
+
+
+class RefusalGate:
+    """Speaks the polite refusal at most once every REFUSAL_GAP_S seconds, so a
+    stranger (or the TV) saying the wake word over and over doesn't get a stream
+    of replies. Thread-safe: the desktop ears and the server share one."""
+
+    def __init__(self, gap: float = REFUSAL_GAP_S, clock=time.monotonic) -> None:
+        self._gap, self._clock = gap, clock
+        self._last: float | None = None
+        self._n = 0
+        self._lock = threading.Lock()
+
+    def line(self) -> str | None:
+        """The refusal to say now, or None if one was said too recently."""
+        with self._lock:
+            now = self._clock()
+            if self._last is not None and now - self._last < self._gap:
+                return None
+            self._last = now
+            self._n += 1
+            return REFUSALS[(self._n - 1) % len(REFUSALS)]
+
+
+refusals = RefusalGate()
+
+
 def is_owner(audio: np.ndarray) -> bool:
-    """True unless voice ID is on and this clearly isn't the owner speaking."""
+    """True unless voice ID is on and this clearly isn't the owner speaking.
+
+    Upstream behaviour (fails open); new code uses ``check()``."""
     try:
         s = score(audio)
     except Exception as exc:  # a broken model must never make Ultron deaf

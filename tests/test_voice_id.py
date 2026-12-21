@@ -187,3 +187,131 @@ def test_cached_model_with_valid_checksum_is_reused(tmp_path, monkeypatch):
 
     assert voice_id.ensure_model()
     assert voice_id.MODEL.read_bytes() == payload
+
+
+# -- Owner voice lock: check() fails closed -------------------------------------------
+
+import pytest  # noqa: E402
+
+OWNER_VEC = np.eye(256, dtype=np.float32)[0]
+STRANGER_VEC = np.eye(256, dtype=np.float32)[1]
+
+
+def _clip(seconds: float, sign: float = 1.0) -> np.ndarray:
+    """Steady 'speech' (every 20 ms frame is loud); its sign tells the fake model
+    whose voice it is: positive = owner, negative = stranger."""
+    rng = np.random.default_rng(int(seconds * 10))
+    return (sign * (0.2 + np.abs(rng.normal(0, 0.05, int(16000 * seconds))))).astype(
+        np.float32
+    )
+
+
+@pytest.fixture
+def lock(tmp_path, monkeypatch):
+    """An enrolled owner, a present model file and a fake speaker model."""
+    monkeypatch.setattr(voice_id, "DIR", tmp_path)
+    monkeypatch.setattr(voice_id, "MODEL", tmp_path / "model.onnx")
+    monkeypatch.setattr(voice_id, "PRINT", tmp_path / "owner.npy")
+    voice_id.MODEL.write_bytes(b"model")
+    monkeypatch.setattr(
+        voice_id, "embed", lambda a: OWNER_VEC if a.mean() > 0 else STRANGER_VEC
+    )
+    np.save(voice_id.PRINT, OWNER_VEC)
+    voice_id._owner.cache_clear()
+    yield
+    voice_id._owner.cache_clear()
+
+
+def test_lock_accepts_the_owner(lock):
+    v = voice_id.check(_clip(2.0))
+    assert v.owner and v.reason == "owner" and v.score == pytest.approx(1.0)
+
+
+def test_lock_refuses_a_stranger(lock):
+    v = voice_id.check(_clip(2.0, sign=-1))
+    assert not v.owner and v.reason == "stranger"
+
+
+def test_lock_refuses_when_the_model_errors(lock, monkeypatch):
+    def broken(_audio):
+        raise RuntimeError("onnxruntime crashed")
+
+    monkeypatch.setattr(voice_id, "embed", broken)
+    v = voice_id.check(_clip(2.0))
+    assert not v.owner and v.reason == "error"
+
+
+def test_lock_refuses_when_the_model_is_missing(lock):
+    voice_id.MODEL.unlink()
+    v = voice_id.check(_clip(2.0))
+    assert not v.owner and v.reason == "no_model"
+
+
+def test_lock_refuses_audio_too_short_to_score(lock):
+    for clip in (_clip(0.5), np.zeros(0, np.float32), np.zeros(32000, np.float32)):
+        v = voice_id.check(clip)
+        assert not v.owner and v.reason == "too_short"
+
+
+def test_lock_rejects_a_strangers_yes(lock):
+    # A stranger answering a pending "yes": a short one can't be scored, a longer
+    # one scores as a stranger. Neither may approve anything.
+    assert voice_id.check(_clip(0.4, sign=-1)).owner is False
+    assert voice_id.check(_clip(1.5, sign=-1)).owner is False
+
+
+def test_lock_refuses_everyone_before_enrollment(lock):
+    voice_id.PRINT.unlink()
+    voice_id._owner.cache_clear()
+    v = voice_id.check(_clip(2.0))
+    assert not v.owner and v.reason == "not_enrolled"
+
+
+def test_enrollment_saves_only_after_the_check_line_matches(lock):
+    voice_id.PRINT.unlink()
+    voice_id._owner.cache_clear()
+    lines = [_clip(2.0) for _ in voice_id.LINES]
+
+    got = voice_id.enroll_verified(lines, _clip(2.0, sign=-1))  # someone else verified
+    assert (got.saved, got.reason) == (False, "no_match")
+    assert not voice_id.PRINT.exists()
+
+    got = voice_id.enroll_verified(lines, _clip(0.5))  # check line too short
+    assert (got.saved, got.reason) == (False, "too_short")
+    assert not voice_id.PRINT.exists()
+
+    got = voice_id.enroll_verified(lines, _clip(2.0))
+    assert (got.saved, got.reason) == (True, "saved")
+    assert voice_id.check(_clip(2.0)).owner
+
+
+def test_failed_reenrollment_keeps_the_old_voiceprint(lock):
+    before = voice_id.PRINT.read_bytes()
+    lines = [_clip(2.0, sign=-1) for _ in voice_id.LINES]
+    assert not voice_id.enroll_verified(lines, _clip(2.0)).saved
+    assert voice_id.PRINT.read_bytes() == before
+
+
+@pytest.mark.skipif(__import__("os").name == "nt", reason="POSIX file modes")
+def test_voiceprint_is_private_to_this_user(lock):
+    voice_id.PRINT.unlink()
+    voice_id._owner.cache_clear()
+    assert voice_id.enroll_verified([_clip(2.0)] * 3, _clip(2.0)).saved
+    assert voice_id.PRINT.stat().st_mode & 0o777 == 0o600
+    assert voice_id.DIR.stat().st_mode & 0o777 == 0o700
+
+
+def test_enrollment_lines_include_the_wake_word():
+    assert all("Hey Edith" in line for line in [*voice_id.LINES, voice_id.VERIFY_LINE])
+
+
+def test_refusal_is_said_at_most_once_every_30_seconds():
+    now = [1000.0]
+    gate = voice_id.RefusalGate(clock=lambda: now[0])
+    first = gate.line()
+    assert first in voice_id.REFUSALS
+    now[0] += 10
+    assert gate.line() is None
+    now[0] += 21  # 31 s after the first
+    second = gate.line()
+    assert second in voice_id.REFUSALS and second != first
