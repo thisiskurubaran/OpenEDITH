@@ -174,6 +174,9 @@ browser = [
     # Windows UI Automation: lets Ultron find and really click buttons in any
     # desktop app (and the browser's own prompts), not just inside web pages.
     "uiautomation>=2.0.20; sys_platform == 'win32'",
+    # macOS Accessibility API and input events: the same for Mac apps (Pilot mode).
+    "pyobjc-framework-ApplicationServices>=10.0; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=10.0; sys_platform == 'darwin'",
 ]
 # Background Ultron desktop app: tray icon, offline "hey Ultron" wake word,
 # screenshots for local screen reading, calendar feed, natural voice.
@@ -326,7 +329,7 @@ select = ["E", "F", "I", "W"]
 # prompt strings, regexes and colour tables.
 "src/ultron/ultron_desktop.py" = ["E501"]
 "src/ultron/ultron_voice.py" = ["E501"]
-"src/ultron/server/{ultron_brain,assistant_tools,bugbounty,pc_control,browser_control,desktop_control,ultron_safety,app_tracker}.py" = ["E501"]
+"src/ultron/server/{ultron_brain,assistant_tools,bugbounty,pc_control,browser_control,desktop_control,desktop_common,desktop_mac,ultron_safety,app_tracker}.py" = ["E501"]
 "src/ultron/agents/ultron.py" = ["E501"]
 "src/ultron/channels/telegram.py" = ["E501"]
 "src/ultron/engine/openai_compat_engines.py" = ["E501"]
