@@ -307,12 +307,32 @@ def stop_frontend(*, state: dict | None = None) -> int | None:
 
 
 def _port_free(port: int) -> bool:
+    """Whether a new frontend could listen on *port*.
+
+    A plain bind also fails while connections to a frontend that just stopped
+    are still closing (TIME_WAIT, about 30 seconds on macOS and Linux), but
+    the frontend server binds with SO_REUSEADDR and starts fine then. So on
+    those systems a failed bind only means taken if something is listening.
+    """
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
             probe.bind(("127.0.0.1", port))
     except OSError:
-        return False
+        if sys.platform == "win32":
+            return False
+        return not _port_listening(port)
     return True
+
+
+def _port_listening(port: int) -> bool:
+    """Whether any program accepts connections on *port* on this machine."""
+    for host in ("127.0.0.1", "::1"):
+        try:
+            with socket.create_connection((host, port), timeout=0.5):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _port_owner_pid(port: int) -> int | None:

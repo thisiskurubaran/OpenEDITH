@@ -38,6 +38,8 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 
 ### Fixed
 
+- Restarting `edith gui` right after stopping it no longer fails with "Frontend port 5173 is unavailable" on macOS and Linux. The check now counts a port as taken only when a program is listening on it, not while old browser connections are still closing.
+
 - The installer now installs the voice assistant (speech-to-text, voice, wake word, browser control) instead of the core only.
 - `edith gui` starts the server on the same Python it runs on when that has the server's packages, instead of building a second, smaller environment without the voice features.
 - Install commands pointed at a docs site that doesn't exist; they now use the raw GitHub address.
