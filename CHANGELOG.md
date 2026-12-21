@@ -26,6 +26,8 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - Theme is ice blue (`#3dc5ff`) on near-black; error states stay red.
 - `/v1/ultron/voice/check` fails closed and returns a single-use voice pass; `/v1/ultron/reply` returns `423 Locked` without proof of the owner.
 - README, contributing guide, security assessment and review checklist rewritten for Open Edith.
+- **The assistant calls itself Edith.** Setup ("I'm Edith"), the HUD, settings, the tab and window title, the chat screens, the Windows desktop app and tray, Pilot mode and its own prompts now say Edith, and it answers "I am Edith" when asked who it is. Lines that tell you to *say* "Ultron" stay until the "Hey Edith" wake word ships. The Windows app finds the HUD window by either title.
+- **Author credit.** Kurubaran Anandhan (<thisiskurubaran@gmail.com>) is credited as author in NOTICE, the package metadata, the README, the docs site and the launch splash. The Open Ultron and OpenJarvis credits are kept. Security and conduct reports can now also go to that email.
 
 ### Fixed
 
