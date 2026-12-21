@@ -466,10 +466,21 @@ def _env_disabled(name: str) -> bool:
     return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
 
 
-def desktop_control_enabled() -> bool:  # Windows only (UI Automation)
-    return sys.platform == "win32" and not _env_disabled(
+def desktop_control_enabled() -> bool:  # Windows (UI Automation), macOS (Accessibility)
+    return sys.platform in ("win32", "darwin") and not _env_disabled(
         "ULTRON_DISABLE_DESKTOP_CONTROL"
     )
+
+
+def desktop_module() -> Any:
+    """The desktop tools for this OS: desktop_mac on macOS, desktop_control on Windows."""
+    if sys.platform == "darwin":
+        from ultron.server import desktop_mac
+
+        return desktop_mac
+    from ultron.server import desktop_control
+
+    return desktop_control
 
 
 def _bugbounty_enabled() -> bool:
@@ -506,9 +517,7 @@ def _modules() -> tuple[Any, ...]:
         self_dev,
     ]
     if desktop_control_enabled():
-        from ultron.server import desktop_control
-
-        modules.insert(2, desktop_control)
+        modules.insert(2, desktop_module())
     if _bugbounty_enabled():
         from ultron.server import bugbounty
 
@@ -1140,7 +1149,7 @@ def _forget_voice() -> str:
 
 def _pilot(on: bool) -> str:
     if on and not desktop_control_enabled():
-        return "Pilot mode needs desktop control, which is off or not on Windows here."
+        return "Pilot mode needs desktop control, which is off or not on Windows or macOS here."
     from ultron.server import pilot_mode
 
     return pilot_mode.set_on(on)

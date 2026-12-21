@@ -8,6 +8,8 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 
 ### Added
 
+- Pilot mode and the desktop tools now work on macOS. EDITH reads Mac app windows through the Accessibility API and uses the real mouse and keyboard. It needs Accessibility permission for EDITH, and clicking by sight also needs Screen Recording. Cmd+Q, Cmd+W, Cmd+Delete, Force Quit and similar shortcuts wait for your yes, like Alt+F4 on Windows.
+
 - **EDITH Mac app.** The desktop app is now EDITH: its name, window title, app ID (`com.openedith.desktop`), menu bar label and the glasses icon. When `EDITH_PROVIDER` is set in `cloud-keys.env`, it starts the EDITH server with those settings and skips its own setup screen, so it never starts Ollama or downloads a model. It finds the source in `~/.openjarvis/src`, where the installer puts it.
 
 - **Owner voice lock.** Open EDITH answers only its owner:

@@ -19,6 +19,8 @@ ultron_desktop = pytest.importorskip("ultron.ultron_desktop")
     ],
 )
 def test_uses_local_omniroute(monkeypatch, url, expected):
+    # A provider set by the keys file or an earlier test skips OmniRoute entirely.
+    monkeypatch.delenv("ULTRON_PROVIDER", raising=False)
     if url is None:
         monkeypatch.delenv("OMNIROUTE_URL", raising=False)
     else:
