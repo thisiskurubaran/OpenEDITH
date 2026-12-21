@@ -20,7 +20,8 @@ members = [
     "crates/ultron-scheduler",
 ]
 
-# uuid 1.27 requires Rust 1.89; keep this aligned with rust-toolchain.toml.
+# The minimum Rust: uuid 1.27 requires 1.89. rust-toolchain.toml pins a newer
+# version, because a 1.89 build of the Python extension does not load on macOS 27.
 [workspace.package]
 rust-version = "1.89"
 

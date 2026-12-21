@@ -247,11 +247,12 @@ class TestAgentConfigNew:
         )
 
     def test_default_system_prompt_anchors_identity(self) -> None:
-        """#540: the hardened wording must name Ultron and explicitly
+        """#540: the hardened wording must name EDITH and explicitly
         deny the model's training identity so distilled models stop
         claiming to be Claude/ChatGPT/etc."""
         prompt = AgentConfig().default_system_prompt
-        assert "Ultron" in prompt
+        assert "You are EDITH" in prompt and "identify yourself as EDITH" in prompt
+        assert "Ultron" not in prompt
         assert "not Claude" in prompt
 
 
@@ -553,7 +554,7 @@ class TestWhatsAppBaileysChannelConfig:
     def test_defaults(self) -> None:
         wc = WhatsAppBaileysChannelConfig()
         assert wc.auth_dir == ""
-        assert wc.assistant_name == "Ultron"
+        assert wc.assistant_name == "EDITH"
         assert wc.assistant_has_own_number is False
 
     def test_custom_values(self) -> None:

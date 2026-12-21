@@ -8,6 +8,8 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 
 ### Added
 
+- **EDITH Mac app.** The desktop app is now EDITH: its name, window title, app ID (`com.openedith.desktop`), menu bar label and the glasses icon. When `EDITH_PROVIDER` is set in `cloud-keys.env`, it starts the EDITH server with those settings and skips its own setup screen, so it never starts Ollama or downloads a model. It finds the source in `~/.openjarvis/src`, where the installer puts it.
+
 - **Owner voice lock.** Open EDITH answers only its owner:
   - Setup is required: three sentences to learn the voice, a fourth to check it, then a 6–12 digit PIN.
   - The voice check fails closed. A stranger, a clip too short to judge, or a missing or broken model all mean no.
@@ -37,6 +39,13 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - **Author credit.** Kurubaran Anandhan (<thisiskurubaran@gmail.com>) is credited as author in NOTICE, the package metadata, the README, the docs site and the launch splash. The Open Ultron and OpenJarvis credits are kept. Security and conduct reports can now also go to that email.
 
 ### Fixed
+
+- EDITH no longer calls itself Ultron in chat. The default chat prompt, the deep research prompt, the default persona file and the WhatsApp assistant name now say EDITH.
+
+- The desktop app no longer removes the voice, wake word, tray and browser packages when it updates the Python environment. Its `uv sync` now runs with `--inexact`, so it never removes packages, and lists the same extras the installer adds.
+- The Rust extension (`openjarvis_rust`) now builds with Rust 1.100. Built with the old 1.89 pin, macOS 27 refused to load it ("mis-aligned LINKEDIT string pool"), and the desktop app stopped at "Verifying Rust extension".
+
+- The Chat page no longer fails with "404 Not Found" from NVIDIA. With no model set, the server picked the first model NVIDIA lists, `bigcode/starcoder2-15b`, which its chat endpoint does not serve. It now uses the voice assistant's model (`nemotron-3.5-lightning` for NVIDIA), and models that cannot chat, such as code completion, guard and retriever models, are left out of the model picker.
 
 - Restarting `edith gui` right after stopping it no longer fails with "Frontend port 5173 is unavailable" on macOS and Linux. The check now counts a port as taken only when a program is listening on it, not while old browser connections are still closing.
 

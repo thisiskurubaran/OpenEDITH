@@ -31,4 +31,27 @@ def is_embed_only_model(model_name: str) -> bool:
     )
 
 
-__all__ = ["is_embed_only_model"]
+# Models a provider lists that its chat endpoint does not serve: code
+# completion (StarCoder), guard and safety classifiers, retrievers, rerankers,
+# detectors and the like. NVIDIA lists all of these next to its chat models.
+_NON_CHAT_MARKERS = (
+    "starcoder",
+    "gliner",
+    "nvclip",
+    "nemoguard",
+    "safety-guard",
+    "retriever",
+    "rerank",
+    "detector",
+    "calibration",
+    "decider",
+)
+
+
+def cannot_chat(model_name: str) -> bool:
+    """Return whether a model is known not to answer chat requests."""
+    leaf = (model_name or "").strip().lower().rsplit("/", 1)[-1]
+    return is_embed_only_model(model_name) or any(m in leaf for m in _NON_CHAT_MARKERS)
+
+
+__all__ = ["cannot_chat", "is_embed_only_model"]

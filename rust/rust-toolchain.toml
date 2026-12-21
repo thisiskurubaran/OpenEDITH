@@ -1,5 +1,7 @@
-# Pin the minimum toolchain supported by the workspace dependencies.
-# uuid 1.27 requires Rust 1.89.
+# Pinned toolchain for the workspace. uuid 1.27 needs at least Rust 1.89, but
+# on macOS 27 an extension built with 1.89 fails to load ("mis-aligned
+# LINKEDIT string pool"), so the EDITH desktop app could never start. 1.100
+# builds one that loads.
 [toolchain]
-channel = "1.89"
+channel = "1.100"
 components = ["rustfmt", "clippy"]
