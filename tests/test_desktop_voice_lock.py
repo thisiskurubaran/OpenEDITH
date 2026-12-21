@@ -253,3 +253,32 @@ def test_brain_request_carries_the_desktop_app_key(tmp_path, monkeypatch):
     assert sent["url"].endswith("/v1/ultron/reply/stream")
     assert sent["headers"] == {voice_lock.APP_HEADER: voice_lock.app_key()}
     assert voice_lock.app_ok(sent["headers"][voice_lock.APP_HEADER])
+
+
+def test_desktop_opens_the_window_when_an_action_waits_for_approval(
+    tmp_path, monkeypatch
+):
+    # A spoken yes can't run a risky action, so the desktop app shows the window
+    # where the Approve card is.
+    from contextlib import contextmanager
+
+    monkeypatch.setattr(voice_id, "DIR", tmp_path)
+
+    @contextmanager
+    def fake_stream(method, url, **kw):
+        yield NS(raise_for_status=lambda: None, iter_text=lambda: iter(["Shut down? "]))
+
+    opened = []
+    monkeypatch.setattr(d.httpx, "stream", fake_stream)
+    monkeypatch.setattr(d, "open_hud", lambda: opened.append(True))
+    pending = {"pending": [{"conversation_id": "desktop", "say": "Shut down?"}]}
+    monkeypatch.setattr(d.httpx, "get", lambda *a, **k: NS(json=lambda: pending))
+    mouth = Mouth()
+    mouth.gen = 0
+    d.Brain(mouth).ask("shut down the pc")
+    assert opened == [True]
+
+    # Nothing waiting (or only another conversation's): the window stays as it is.
+    pending["pending"] = [{"conversation_id": "voice", "say": "?"}]
+    d.Brain(mouth).ask("hi")
+    assert opened == [True]

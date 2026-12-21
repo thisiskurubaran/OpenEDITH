@@ -103,3 +103,30 @@ export function lockHeaders(): Record<string, string> {
   voicePass = undefined;
   return pass ? { 'X-Ultron-Pass': pass } : {};
 }
+
+/** A risky action (email, power, files, clicks) held for the owner's Approve click. */
+export type Approval = { conversation_id: string; say: string; expires_in: number };
+
+export async function pendingApprovals(): Promise<Approval[]> {
+  try {
+    const r = await fetch(`${hub()}/v1/ultron/approvals`, { headers: authHeaders() });
+    return r.ok ? ((await r.json()).pending ?? []) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The on-screen click: run the held action (approve) or drop it. Returns what to say. */
+export async function decide(conversationId: string, approve: boolean): Promise<string> {
+  try {
+    const r = await fetch(`${hub()}/v1/ultron/approvals/${encodeURIComponent(conversationId)}`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ approve }),
+    });
+    const d = await r.json().catch(() => ({}));
+    return r.ok ? d.text : typeof d.detail === 'string' ? d.detail : `Error ${r.status}`;
+  } catch (e) {
+    return `Can't reach the server: ${(e as Error).message}`;
+  }
+}

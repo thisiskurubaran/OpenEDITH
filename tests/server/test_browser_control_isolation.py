@@ -161,6 +161,7 @@ def test_ultron_brain_can_disable_desktop_control_and_bugbounty(monkeypatch) -> 
             "say": "Click OK?",
         },
         "yes",
+        approve_ok=True,  # approved with the PIN: still refused, the module is off
     )
     assert denied == "That action is disabled."
 

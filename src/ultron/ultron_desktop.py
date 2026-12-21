@@ -526,7 +526,24 @@ class Brain:
             self.mouth.say(_persona(pending))
         # History goes back to the cloud, so it keeps "my creator" (no name).
         self.history.append({"role": "assistant", "content": full.strip()})
+        if self.waiting_for_approval():
+            # Owner voice lock: a spoken yes can't run a risky action, so show the
+            # window where the Approve card is.
+            open_hud()
         return full
+
+    @staticmethod
+    def waiting_for_approval() -> bool:
+        """Is a desktop action held for the owner's Approve click?"""
+        try:
+            pending = httpx.get(
+                f"{API}/v1/ultron/approvals",
+                timeout=3,
+                headers={voice_lock.APP_HEADER: voice_lock.app_key()},
+            ).json()["pending"]
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            return False
+        return any(p.get("conversation_id") == "desktop" for p in pending)
 
 
 # -- ears ------------------------------------------------------------------------------------

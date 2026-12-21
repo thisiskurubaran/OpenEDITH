@@ -128,6 +128,7 @@ Open Edith acts only for its owner, and it fails closed.
 - Every spoken request is checked, including follow-ups and "yes" approvals. A stranger, a clip too short to judge, or a missing or broken model all mean no.
 - Strangers get a polite refusal from the desktop app, at most once every 30 seconds, and only if they said the wake word. Speech without the wake word is ignored.
 - Typed commands need your PIN, and so does the assistant API (`/v1/ultron/reply`). A correct PIN unlocks for 10 minutes. Five wrong tries lock the PIN out for 5 minutes.
+- Risky actions need a click or your PIN. Sending email, power actions, moving or running files, closing apps and risky Pilot or browser clicks wait on an Approve card in the window. A spoken "yes" runs them only after you unlock with your PIN, because a voice can be recorded.
 - The lock guards itself: replacing or resetting your voice and turning the lock off need the PIN, never just your voice.
 
 The voiceprint and a salted hash of the PIN are stored in `~/.openjarvis/voiceid/`, readable only by your user account. Voice matching can be fooled by recordings or clones, so treat the PIN as the real key.

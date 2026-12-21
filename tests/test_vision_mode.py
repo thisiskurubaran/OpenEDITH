@@ -29,7 +29,7 @@ def test_reply_stream_looks_first_then_brain_sees_the_view(monkeypatch):
     seen = {}
     monkeypatch.setattr(vision_mode, "look", lambda img, q: f"saw for: {q}")
 
-    def fake_events(conv, messages):
+    def fake_events(conv, messages, approve_ok=False):
         seen["last"] = messages[-1]["content"]
         yield "It is an apple."
 

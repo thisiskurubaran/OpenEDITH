@@ -75,7 +75,9 @@ def test_a_risky_click_waits_for_yes(monkeypatch):
         ["click #4\n"],
         {"desktop_click": "Prepared but NOT done yet; the user must confirm."},
     )
-    assert list(p.run("t", "delete it", run_tool)) == ["Say yes to click Delete."]
+    said = list(p.run("t", "delete it", run_tool))
+    # The owner voice lock adds how to approve (a click or the PIN) after the question.
+    assert len(said) == 1 and said[0].startswith("Say yes to click Delete.")
     ultron_brain._DRAFTS.clear()
 
 

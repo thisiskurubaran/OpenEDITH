@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type React from 'react';
-import { PIN_RE, lockNow, setLockOn, setPin, unlock, unlockedMinutes, type LockState } from '../lib/voiceLock';
+import { PIN_RE, lockNow, setLockOn, setPin, unlock, unlockedMinutes, type Approval, type LockState } from '../lib/voiceLock';
 
 /** A masked, digits-only PIN box. */
 export function PinField({ label, value, onChange, autoFocus }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
@@ -139,5 +139,38 @@ export function UnlockPrompt({ text, onUnlocked, onCancel }: { text: string; onU
         </div>
       </form>
     </div>
+  );
+}
+
+/** Risky actions waiting for the owner: a spoken yes isn't enough (a voice can be
+ * recorded or cloned), so each needs a click here or the PIN. */
+export function ApprovalCard({ items, onDecide }: { items: Approval[]; onDecide: (a: Approval, approve: boolean) => void }) {
+  const [busy, setBusy] = useState('');
+  if (!items.length) return null;
+  return (
+    <section className="jv-panel jv-approve" role="alertdialog" aria-label="Waiting for your approval">
+      <h2>Waiting for your approval</h2>
+      {items.map((a) => (
+        <div key={a.conversation_id} className="jv-approve-item">
+          <p>{a.say}</p>
+          <div className="jv-voice-actions">
+            <button
+              className="jv-reset"
+              disabled={busy === a.conversation_id}
+              onClick={() => (setBusy(a.conversation_id), onDecide(a, false))}
+            >
+              Cancel
+            </button>
+            <button
+              className="jv-reset jv-go"
+              disabled={busy === a.conversation_id}
+              onClick={() => (setBusy(a.conversation_id), onDecide(a, true))}
+            >
+              Approve
+            </button>
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
