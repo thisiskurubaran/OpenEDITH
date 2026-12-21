@@ -8,6 +8,7 @@ import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isBargeIn, isPastEcho } from '../lib/echo';
 import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, isOwnerBlob, type Verdict } from '../lib/voiceCheck';
 import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
+import { Specs } from '../components/Specs';
 import { NeuralOrb } from '../lib/neuralOrb';
 import { UltronTour, VOICE } from '../components/UltronTour';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
@@ -1320,6 +1321,8 @@ export function UltronPage() {
       if (canvas.width !== Math.round(size * dpr)) {
         canvas.width = canvas.height = Math.round(size * dpr);
       }
+      // Hidden orb (glasses or humanoid look): voice detection above still ran; skip drawing.
+      if (!size) return;
 
       if (orb && !orb.contextLost && lookRef.current !== 'humanoid') {
         const o = orbRef.current;
@@ -1498,6 +1501,7 @@ export function UltronPage() {
 
         <div className="jv-core-wrap">
           <button className="jv-core" onClick={onCore} aria-label={phase === 'idle' ? 'Start listening' : phase === 'listening' ? 'Stop listening' : 'Interrupt'}>
+            <Specs phase={phase} level={levelRef} activity={orbRef} time={now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} />
             <svg viewBox="0 0 400 400" className="jv-rings" aria-hidden>
               <g className="r1"><circle cx="200" cy="200" r="192" strokeWidth="9" strokeDasharray="1.4 5.3" opacity=".55" /></g>
               <g className="r1"><circle cx="200" cy="200" r="192" strokeWidth="16" strokeDasharray="2.5 98" /></g>
@@ -2081,8 +2085,25 @@ const CSS = `
 .jv-sev-medium{color:#ffb13d}
 .jv-sev-low{color:#ffe14d}
 .jv-sev-info{color:#8fb9c9}
+.jv-core>:not(.jv-specs){display:none!important}
+.jv-specs{width:100%;overflow:visible;fill:none;stroke:#3dc5ff;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 8px #3dc5ff88);animation:jv-boot 1.2s ease-out}
+.jv-specs .rim{stroke-width:1;opacity:.45}
+.jv-specs .lens{fill:#3dc5ff14}
+.jv-specs .glint{stroke:#fff;stroke-width:2;opacity:.35}
+.jv-specs .wave{stroke-width:2}
+.jv-specs text{fill:#cfefff;stroke:none;font-size:11px;text-anchor:middle}
+.jv-specs .scan{opacity:0;stroke-width:2}
+.jv-specs:is([data-state=easy],[data-state=normal],[data-state=hard]) .scan{opacity:1;animation:jv-scan 1.4s ease-in-out infinite alternate}
+.jv-specs[data-state=hard] .scan{animation-duration:.7s}
+.jv-specs[data-state=tool] .rim{opacity:1;stroke-width:2;stroke-dasharray:14 10;animation:jv-wave 1s linear infinite}
+.jv-specs:is([data-state=wake],[data-state=success]) .lens{fill:#3dc5ff55}
+.jv-specs[data-state=error]{stroke:#ff4d4d;filter:drop-shadow(0 0 8px #ff4d4d88)}
+@keyframes jv-boot{from{opacity:0;transform:scale(.85)}}
+@keyframes jv-wave{to{stroke-dashoffset:-48}}
+@keyframes jv-scan{to{transform:translateY(62px)}}
+@media (prefers-reduced-motion:reduce){.jv-specs *{animation:none!important}}
 .jv-core-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
-.jv-core{position:relative;width:min(56vh,46vw,520px);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.jv-core{position:relative;width:min(56vh,46vw,520px);aspect-ratio:1;padding:0;border:0;border-radius:0;background:none;cursor:pointer}
 .jv-rings{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--acc);overflow:visible;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent))}
 .jv-rings g{transform-origin:200px 200px;will-change:transform}
 .jv-canvas{position:absolute;inset:0;width:100%;height:100%}
