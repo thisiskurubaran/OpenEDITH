@@ -243,3 +243,156 @@ def test_enroll_route_refuses_when_the_check_line_does_not_match(client, monkeyp
     r = client.post("/v1/ultron/voice", files=files)
     assert r.status_code == 400 and "check line" in r.json()["detail"]
     assert not voice_id.PRINT.exists()
+
+
+# -- slice 5: every request needs the owner ------------------------------------------
+
+
+def test_voice_pass_is_single_use_and_expires(monkeypatch):
+    p = voice_lock.issue_pass()
+    assert voice_lock.take_pass(p)
+    assert not voice_lock.take_pass(p)  # spent
+    assert not voice_lock.take_pass("forged") and not voice_lock.take_pass(None)
+    p = voice_lock.issue_pass()
+    later = voice_lock.time.monotonic() + voice_lock.PASS_S + 1
+    monkeypatch.setattr(voice_lock.time, "monotonic", lambda: later)
+    assert not voice_lock.take_pass(p)
+
+
+def test_app_key_is_private_and_stable():
+    key = voice_lock.app_key()
+    assert key == voice_lock.app_key() and voice_lock.app_ok(key)
+    assert not voice_lock.app_ok("guess") and not voice_lock.app_ok(None)
+    if __import__("os").name != "nt":
+        assert (voice_id.DIR / "app.key").stat().st_mode & 0o777 == 0o600
+
+
+@pytest.fixture
+def brain(client, monkeypatch):
+    """/reply with the model replaced: records what reached the assistant."""
+    from ultron.server import ultron_brain
+
+    seen = []
+
+    def fake_reply(conversation_id, messages):
+        seen.append(messages[-1]["content"])
+        return "done", False
+
+    monkeypatch.setattr(ultron_brain, "reply", fake_reply)
+    return seen
+
+
+def ask(client, text, **headers):
+    return client.post(
+        "/v1/ultron/reply",
+        json={"messages": [{"role": "user", "content": text}]},
+        headers=headers,
+    )
+
+
+def test_typed_or_scripted_request_is_locked(client, brain):
+    r = ask(client, "read my email")
+    assert r.status_code == 423 and "PIN" in r.json()["detail"]
+    assert brain == []  # nothing reached the assistant or a model
+    s = client.post("/v1/ultron/reply/stream", json={"messages": []})
+    assert s.status_code == 423
+
+
+def test_pin_unlock_session_lets_requests_in(client, brain):
+    voice_lock.set_pin(PIN)
+    token = voice_lock.unlock(PIN)
+    assert ask(client, "hi", **{"X-Ultron-Unlock": token}).status_code == 200
+    assert ask(client, "hi again", **{"X-Ultron-Unlock": token}).status_code == 200
+    voice_lock.end_sessions()
+    assert ask(client, "hi", **{"X-Ultron-Unlock": token}).status_code == 423
+    assert brain == ["hi", "hi again"]
+
+
+def test_desktop_app_key_lets_requests_in(client, brain):
+    key = voice_lock.app_key()
+    assert ask(client, "hi", **{"X-Ultron-App": key}).status_code == 200
+    assert ask(client, "hi", **{"X-Ultron-App": "wrong"}).status_code == 423
+
+
+def test_lock_off_lets_requests_in(client, brain):
+    voice_lock.set_pin(PIN)
+    voice_lock.set_lock(False, PIN)
+    assert ask(client, "hi").status_code == 200
+
+
+def _check(client, monkeypatch, verdict):
+    monkeypatch.setattr(voice_id, "check", lambda clip: verdict)
+    pcm = np.zeros(16000 * 2, np.int16).tobytes()
+    return client.post("/v1/ultron/voice/check?rate=16000", content=pcm).json()
+
+
+def test_owner_voice_is_accepted_with_a_pass_for_one_request(
+    client, brain, monkeypatch
+):
+    got = _check(client, monkeypatch, voice_id.Verdict(True, "owner", 0.7))
+    assert got["owner"] is True and got["pass"]
+    assert ask(client, "weather", **{"X-Ultron-Pass": got["pass"]}).status_code == 200
+    # The same pass can't be replayed.
+    assert ask(client, "weather", **{"X-Ultron-Pass": got["pass"]}).status_code == 423
+    assert brain == ["weather"]
+
+
+@pytest.mark.parametrize(
+    "reason", ["stranger", "error", "no_model", "too_short", "not_enrolled"]
+)
+def test_voice_check_fails_closed(client, brain, monkeypatch, reason):
+    # Done-when: stranger refused, model error refused, short audio refused.
+    got = _check(client, monkeypatch, voice_id.Verdict(False, reason))
+    assert got["owner"] is False and "pass" not in got
+    assert got.get("too_short", False) is (reason == "too_short")
+    assert ask(client, "send it", **{"X-Ultron-Pass": "made-up"}).status_code == 423
+    assert brain == []
+
+
+def test_voice_check_for_real_fails_closed_when_the_model_breaks(client, monkeypatch):
+    # No mock of check(): a broken model inside it must still answer no.
+    voice_id.DIR.mkdir(parents=True, exist_ok=True)
+    np.save(voice_id.PRINT, np.eye(256, dtype=np.float32)[0])
+    voice_id._owner.cache_clear()
+
+    def boom(clip):
+        raise RuntimeError("model broke")
+
+    model = voice_id.DIR / "model.onnx"
+    model.write_bytes(b"stand-in")
+    monkeypatch.setattr(voice_id, "MODEL", model)
+    monkeypatch.setattr(voice_id, "embed", boom)
+    rng = np.random.default_rng(0)
+    pcm = (rng.normal(0, 0.3, 16000 * 2) * 32767).clip(-32768, 32767)
+    pcm = pcm.astype(np.int16).tobytes()  # 2 s of loud noise, long enough to judge
+    got = client.post("/v1/ultron/voice/check?rate=16000", content=pcm).json()
+    assert got == {"owner": False, "score": None, "reason": "error"}
+    # A short "yes" is refused outright.
+    yes = np.zeros(16000 // 2, np.int16).tobytes()
+    got = client.post("/v1/ultron/voice/check?rate=16000", content=yes).json()
+    assert got["owner"] is False and got["too_short"] is True
+
+
+def test_strangers_yes_cannot_approve_a_pending_action(client, monkeypatch):
+    # Done-when: a stranger's "yes" is rejected. The owner asked for a send; a
+    # stranger says "yes": the check refuses them, and without a pass the yes
+    # never reaches the draft.
+    import time
+
+    from ultron.server import ultron_brain
+
+    sent = []
+    monkeypatch.setattr(
+        ultron_brain,
+        "_DRAFTS",
+        {"voice": {"ts": time.time(), "kind": "pc", "say": "Send it?"}},
+    )
+    monkeypatch.setattr(
+        ultron_brain, "reply", lambda cid, msgs: sent.append(msgs) or ("Sent.", False)
+    )
+    got = _check(client, monkeypatch, voice_id.Verdict(False, "stranger", 0.05))
+    assert got["owner"] is False
+    assert (
+        ask(client, "yes", **{"X-Ultron-Pass": got.get("pass", "")}).status_code == 423
+    )
+    assert sent == [] and "voice" in ultron_brain._DRAFTS

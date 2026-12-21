@@ -85,6 +85,7 @@ def test_voice_check_takes_raw_pcm(tmp_path, monkeypatch):
 
     from ultron.server import ultron_brain
 
+    monkeypatch.setattr(voice_id, "DIR", tmp_path)
     monkeypatch.setattr(voice_id, "PRINT", tmp_path / "owner.npy")
     voice_id._owner.cache_clear()
     app = FastAPI()
@@ -92,46 +93,17 @@ def test_voice_check_takes_raw_pcm(tmp_path, monkeypatch):
     c = TestClient(app, base_url="http://127.0.0.1")
     pcm = np.zeros(48000 * 2, np.int16).tobytes()  # 2 s at 48 kHz
     url = "/v1/ultron/voice/check?rate=48000"
-    assert c.post(url, content=pcm).json() == {"owner": True, "score": None}
-    monkeypatch.setattr(voice_id, "active", lambda: True)
+    # Owner voice lock: no voice learned yet means no, not yes.
+    assert c.post(url, content=pcm).json()["reason"] == "not_enrolled"
     got = []
-    monkeypatch.setattr(voice_id, "score", lambda clip: got.append(len(clip)) or 0.1)
+    monkeypatch.setattr(
+        voice_id,
+        "check",
+        lambda clip: got.append(len(clip)) or voice_id.Verdict(False, "stranger", 0.1),
+    )
     assert c.post(url, content=pcm).json()["owner"] is False
     assert got == [32000]  # resampled to 16 kHz
     voice_id._owner.cache_clear()
-
-
-def test_short_clip_cannot_answer_a_pending_yes(monkeypatch):
-    # #81: a "yes" too short to judge passes normally, but not while a send/post/PC
-    # action waits for one: then a stranger's "yes" would run it.
-    import time
-
-    from fastapi import FastAPI
-    from fastapi.testclient import TestClient
-
-    from ultron.server import ultron_brain
-
-    monkeypatch.setattr(voice_id, "active", lambda: True)
-    monkeypatch.setattr(voice_id, "score", lambda clip: None)  # too short to judge
-    monkeypatch.setattr(ultron_brain, "_DRAFTS", {})
-    app = FastAPI()
-    app.include_router(ultron_brain.ultron_router)
-    c = TestClient(app, base_url="http://127.0.0.1")
-    url = "/v1/ultron/voice/check?rate=16000"
-    yes = np.zeros(16000 // 2, np.int16).tobytes()  # half a second
-
-    assert c.post(url, content=yes).json() == {"owner": True, "score": None}
-    ultron_brain._DRAFTS["voice"] = {"ts": time.time(), "kind": "pc", "say": "?"}
-    got = c.post(url, content=yes).json()
-    assert got == {"owner": False, "score": None, "too_short": True}
-    assert c.post(url, content=b"").json()["owner"] is False  # nothing to judge at all
-    # An expired question no longer holds anything back.
-    ultron_brain._DRAFTS["voice"]["ts"] = time.time() - ultron_brain.PENDING_SECONDS - 1
-    assert c.post(url, content=yes).json()["owner"] is True
-    # A voice the model can judge still decides on its score.
-    ultron_brain._DRAFTS["voice"]["ts"] = time.time()
-    monkeypatch.setattr(voice_id, "score", lambda clip: 0.5)
-    assert c.post(url, content=yes).json()["owner"] is True
 
 
 def test_voice_check_stops_reading_when_upload_exceeds_limit(monkeypatch):

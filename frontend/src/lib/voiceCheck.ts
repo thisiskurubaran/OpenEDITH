@@ -5,18 +5,20 @@
  * buffer, the local Whisper ears keep the recorded clip. Both POST raw 16-bit
  * mono PCM to /v1/ultron/voice/check, which answers { owner, score, too_short? }.
  *
- * The server decides about short clips too: normally they pass (they can't be
- * judged), but while a send/post/PC action waits for a yes they don't (#81).
- * A broken check fails open: it must never make Ultron deaf.
+ * Owner voice lock: the check fails closed. A clip too short to judge, a missing
+ * or broken model, or no answer at all means no. A yes carries a single-use voice
+ * pass, kept here (rememberPass) for the request that follows.
  */
 import { authHeaders } from './api';
 import { hub } from './phone';
+import { rememberPass } from './voiceLock';
 
-/** owner: answer it. short: rejected only because it was too short to judge. */
-export type Verdict = { owner: boolean; short: boolean };
+/** owner: answer it. short: rejected only because it was too short to judge.
+ * reason: the server's reason (owner, stranger, too_short, not_enrolled, no_model, error). */
+export type Verdict = { owner: boolean; short: boolean; reason?: string };
 
-const OWNER: Verdict = { owner: true, short: false };
-// A hung server must not hang the reply: give up and fail open (the check takes ~0.3 s).
+const FAILED: Verdict = { owner: false, short: false, reason: 'error' };
+// A hung server must not hang the reply: give up, and fail closed (the check takes ~0.3 s).
 const CHECK_TIMEOUT_MS = 2000;
 
 /** Server voice check of raw 16-bit mono PCM at `rate` Hz. */
@@ -28,17 +30,21 @@ export async function checkOwnerPcm(pcm: Int16Array<ArrayBuffer>, rate: number):
       body: pcm,
       signal: AbortSignal.timeout(CHECK_TIMEOUT_MS),
     });
+    if (!r.ok) return FAILED;
     const d = await r.json();
-    console.info('[ultron] voice check', d.score);
-    return { owner: d.owner !== false, short: d.too_short === true };
+    console.info('[ultron] voice check', d.reason, d.score);
+    const owner = d.owner === true;
+    rememberPass(owner ? d.pass : undefined);
+    return { owner, short: d.too_short === true, reason: d.reason };
   } catch (e) {
     console.warn('[ultron] voice check failed:', e);
-    return OWNER;
+    rememberPass(undefined);
+    return FAILED;
   }
 }
 
 /** No audio for an utterance (no mic buffer, or it couldn't be decoded): an empty
- * clip, which the server lets through unless a yes is pending. */
+ * clip, which the server refuses (too short to judge). */
 export const checkNoAudio = (): Promise<Verdict> => checkOwnerPcm(new Int16Array(0), 16000);
 
 /** The same check for a recorded utterance (the local Whisper ears): decode the
@@ -58,9 +64,11 @@ export async function isOwnerBlob(blob: Blob): Promise<Verdict> {
 
 /** What the window shows for an utterance it didn't act on. */
 export function ignoredNote(said: string, v: Verdict): string {
-  return v.short
-    ? `Didn't act on “${said}”: too short to tell it's you. Say a bit more, like “yes, please, Ultron” or “no, cancel that”, or type it.`
-    : `Ignored “${said}” (not your voice).`;
+  if (v.short) return `Didn't act on “${said}”: too short to tell it's you. Say a bit more, or unlock with your PIN.`;
+  if (v.reason === 'not_enrolled') return `Didn't act on “${said}”: set up your voice first.`;
+  if (v.reason && v.reason !== 'stranger')
+    return `Didn't act on “${said}”: I couldn't check your voice, so I didn't act. Unlock with your PIN.`;
+  return `Ignored “${said}” (not your voice).`;
 }
 
 /** Is this system line one of ignoredNote's? The transcript hides other system lines. */

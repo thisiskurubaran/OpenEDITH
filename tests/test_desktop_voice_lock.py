@@ -229,3 +229,27 @@ def test_exemption_only_while_speaking_and_never_for_its_own_echo(ears):
     ears.app.mouth.echoes.add("Wait.")
     assert not ears.stop_speech("Wait.")  # its own "Wait." heard back
     assert ears.app.mouth.stopped == 0
+
+
+def test_brain_request_carries_the_desktop_app_key(tmp_path, monkeypatch):
+    # The server refuses requests without proof (423); the desktop app has already
+    # checked the voice, and proves it is the app with its local key.
+    from contextlib import contextmanager
+
+    from ultron import voice_lock
+
+    monkeypatch.setattr(voice_id, "DIR", tmp_path)
+    sent = {}
+
+    @contextmanager
+    def fake_stream(method, url, **kw):
+        sent.update(kw, url=url)
+        yield NS(raise_for_status=lambda: None, iter_text=lambda: iter(["Done. "]))
+
+    monkeypatch.setattr(d.httpx, "stream", fake_stream)
+    mouth = Mouth()
+    mouth.gen = 0
+    assert d.Brain(mouth).ask("hi").startswith("Done")
+    assert sent["url"].endswith("/v1/ultron/reply/stream")
+    assert sent["headers"] == {voice_lock.APP_HEADER: voice_lock.app_key()}
+    assert voice_lock.app_ok(sent["headers"][voice_lock.APP_HEADER])

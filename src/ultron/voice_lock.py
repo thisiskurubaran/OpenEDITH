@@ -176,3 +176,90 @@ def set_lock(on: bool, pin: str | None = None) -> None:
         voice_id.DIR.mkdir(parents=True, exist_ok=True)
         _off_file().write_text("off\n", encoding="utf-8")
     end_sessions()
+
+
+# -- who may make a request --------------------------------------------------------
+# A spoken request proves the owner's voice with a voice pass: /voice/check hands
+# one out for a voice it accepted, and the request that follows spends it. Single
+# use and short-lived, so a recording of one check can't be replayed for long.
+PASS_S = 60
+_passes: dict[str, float] = {}  # token -> expiry (monotonic)
+
+
+def issue_pass() -> str:
+    token = secrets.token_urlsafe(24)
+    with _lock:
+        now = time.monotonic()
+        for t, exp in list(_passes.items()):
+            if exp <= now:
+                del _passes[t]
+        _passes[token] = now + PASS_S
+    return token
+
+
+def take_pass(token: str | None) -> bool:
+    """Spend a voice pass: True once per pass, and only before it runs out."""
+    if not token:
+        return False
+    with _lock:
+        exp = _passes.pop(token, None)
+    return exp is not None and exp > time.monotonic()
+
+
+def _app_key_file():
+    return voice_id.DIR / "app.key"
+
+
+def app_key() -> str:
+    """The desktop app's key, made on first use and readable by this user only.
+    The desktop app checks the owner's voice itself (ultron_desktop.Ears), then
+    sends this so the server takes its word for it."""
+    f = _app_key_file()
+    with _lock:
+        try:
+            key = f.read_text(encoding="utf-8").strip()
+            if key:
+                return key
+        except OSError:
+            pass
+        key = secrets.token_urlsafe(32)
+        voice_id.DIR.mkdir(parents=True, exist_ok=True)
+        try:
+            voice_id.DIR.chmod(0o700)
+        except OSError:
+            pass
+        tmp = f.with_suffix(".part")
+        tmp.write_text(key, encoding="utf-8")
+        try:
+            tmp.chmod(0o600)
+        except OSError:
+            pass
+        tmp.replace(f)
+        return key
+
+
+def app_ok(key: str | None) -> bool:
+    try:
+        saved = _app_key_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        return False
+    return bool(key and saved) and hmac.compare_digest(key, saved)
+
+
+PASS_HEADER = "x-ultron-pass"
+UNLOCK_HEADER = "x-ultron-unlock"
+APP_HEADER = "x-ultron-app"
+
+
+def allowed(headers) -> str | None:
+    """Why this request may reach the assistant, or None when the lock refuses it.
+    Order matters: a voice pass is only spent when nothing else lets it in."""
+    if not lock_on():
+        return "lock_off"
+    if session_ok(headers.get(UNLOCK_HEADER)):
+        return "unlocked"
+    if app_ok(headers.get(APP_HEADER)):
+        return "app"
+    if take_pass(headers.get(PASS_HEADER)):
+        return "voice"
+    return None

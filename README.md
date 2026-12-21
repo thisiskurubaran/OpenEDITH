@@ -1,398 +1,207 @@
 <div align="center">
 
-<img src="assets/edith-logo.svg" alt="Open Edith logo: ice-blue smart glasses on a dark tile" width="160">
+<img src="assets/edith-logo.svg" alt="Open Edith logo: ice-blue smart glasses on a dark tile" width="120">
 
-# Talk to your PC. It answers. Then it does the work.
+# Open Edith
 
-### One free, open-source Windows app: a full voice assistant **and** Pilot, an AI that drives your PC by voice. A free alternative to OpenAI's Skydive.
+A local-first voice assistant for your PC that answers only its owner.
 
-| 🎙️ **Ask it anything** | 🖱️ **Let it take the mouse** |
-| :---: | :---: |
-| *"What's the weather, and when's my first meeting?"*<br>A spoken answer in a second or two. | *"Pilot mode. Add 12 and 30."* Then: *"Now multiply 7 by 8."*<br>An AI cursor clicks it all. Nobody touches the mouse. |
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-3dc5ff)](LICENSE)
+[![Python 3.11–3.13](https://img.shields.io/badge/python-3.11%20%E2%80%93%203.13-3dc5ff)](pyproject.toml)
+[![Node 22+](https://img.shields.io/badge/node-22%2B-3dc5ff)](frontend/package.json)
+[![Platform: Windows first](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux%20(server)-3dc5ff)](#platform-support)
+[![Servers: 127.0.0.1 only](https://img.shields.io/badge/servers-127.0.0.1%20only-3dc5ff)](#security-and-privacy)
 
-**One repo. $0. Windows 10/11. With Voice ID, it answers to you, not the TV.**
-
-[![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
-[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6)](#quick-start)
-[![Price](https://img.shields.io/badge/price-%240-brightgreen)](#is-it-really-free)
-[![Local-first](https://img.shields.io/badge/servers-127.0.0.1%20only-red)](#privacy)
-
-**[⚡ Quick start](#quick-start)** · [What you can say](#what-you-can-say) · [vs. Skydive](#pilot-vs-openai-skydive) · [All features](#everything-it-does) · [Privacy](#privacy)
+[Quick start](#quick-start) · [Configuration](#configuration) · [Voice lock](#owner-voice-lock) · [Development](#development) · [Credits](#credits)
 
 </div>
 
 ---
 
-## What you can say
+## Overview
 
-Start with the wake word, then ask, and it answers out loud. The wake word is still **"Ultron"** for now; **"Hey Edith"** is on the way. Say **"pilot mode"**, and it takes the mouse.
+Open Edith listens for a wake word, answers out loud and runs tasks on your PC: weather, reminders, Google Calendar, Gmail drafts, web search, memory and opening apps. Pilot mode lets it drive Windows apps and websites by voice.
 
-| You say | What happens |
+It runs on your machine. The servers listen on `127.0.0.1` only, speech-to-text and the voiceprint stay local, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
+
+Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), built on [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The wake word is still **"Ultron"**; **"Hey Edith"** is planned.
+
+## Features
+
+| | |
 |---|---|
-| 🌦️ *"What's the weather, and when's my first meeting?"* | Answers out loud from your Google Calendar and the forecast. |
-| ⏰ *"Remind me to call Mom at 7."* | Sets the reminder. You get it at 7. |
-| 👀 *"What's on my screen?"* | A **local** vision model looks and explains. The screenshot never leaves your PC. |
-| 📧 *"Any new mail from my boss?"* | Reads your Gmail and can draft a reply. It never sends mail on its own. |
-| 🎟️ *(example)* *"Pilot mode. Find flights from Hyderabad to Delhi this Friday."* | Opens the travel site, types the cities and date, hits **Search**. You pick the seat and pay. |
-| ✍️ *(example)* *"Pilot mode. Post on X: I just taught my PC to listen to me."* | Writes the post in your open X tab, then waits for your **"yes"** before it hits Post. |
-| 🎵 *(example)* *"Pilot mode. Open YouTube and play lo-fi music."* | Switches to YouTube, searches, clicks play. |
+| **Voice assistant** | Offline wake word and speech-to-text, spoken replies, instant commands (time, volume, media, brightness) with no model call |
+| **Tools** | Weather, web search, reminders, morning brief, Google Calendar, Gmail (read and draft), memory, files, clipboard, browser automation, screen reading with a local vision model |
+| **Pilot mode** | Drives Windows apps and websites through UI Automation. Asks before anything that sends, deletes, buys or installs |
+| **Owner voice lock** | Answers only the enrolled owner's voice, with a PIN fallback. See [below](#owner-voice-lock) |
+| **Any model** | Free NVIDIA and OpenRouter models through OmniRoute, a local Ollama fallback, or Gemini, OpenAI, Claude, GLM, DeepSeek and any OpenAI-compatible API |
+| **Interfaces** | Desktop orb and tray app (Windows), a browser HUD, the `ultron` CLI and Telegram |
 
-<sub>The Calculator run at the top is the only recorded Pilot demo so far. The Pilot rows marked "example" are things you can ask of what you can ask; how far it gets on a busy website depends on the site and the free model you use.</sub>
+## Platform support
 
-**No internet?** The voice assistant keeps working on a local model. **Someone else talking?** It ignores them: Voice ID only answers you.
+| Component | Windows 10/11 | macOS | Linux |
+|---|:---:|:---:|:---:|
+| Server, browser HUD, CLI | ✅ | ✅ | ✅ |
+| Desktop orb, tray and wake-word ears | ✅ | ❌ | ❌ |
+| Pilot mode | ✅ | ❌ | ❌ |
 
----
-
-## Why one repo beats three apps
-
-You don't need a voice assistant from one project, a "computer use" agent from another and a paid plan for the good model. Edith is all of it, in one install:
-
-- 🎙️ **A real voice assistant.** Offline wake word, offline speech-to-text, spoken answers in a second or two, reminders, calendar, Gmail, web search, memory.
-- 🖱️ **An AI that drives your PC.** Pilot reads the buttons on screen by name, the way a screen reader does, and clicks them for you. It's a free alternative to OpenAI's Skydive, and it runs on Windows today.
-- 💸 **Free.** Free NVIDIA and OpenRouter models, or a local model on your own PC. No credit card, no subscription.
-- 🔐 **It answers to you.** Voice ID learns your voice on your PC and ignores voices it doesn't recognise as yours, like the TV, a YouTube video or a friend shouting the wake word. Your PIN gets you in when it doesn't recognise you.
-- 🛑 **You stay in charge.** Press **Esc twice** or move your mouse and Pilot stops. It asks before anything that deletes, sends, buys or installs, and it refuses to type passwords or card numbers.
-- 🧑‍💻 **Open source.** Apache 2.0. Read every line, change anything, ship your own.
-
-If you want AI that works for you and not for a subscription, **a ⭐ is how more people find it.**
-
----
-
-## Pilot vs. OpenAI Skydive
-
-| | OpenAI Skydive | **Open Edith** |
-|---|---|---|
-| Price | Paid ChatGPT Pro or Business Premium plan | **Free** |
-| Runs on | macOS and Windows | **Windows 10/11** |
-| Region limits | Pro: not yet in the EEA, UK or Switzerland | **None from us** |
-| Open source | No | **Yes, Apache 2.0** |
-| Works without internet | Not stated | **The voice assistant does** (local model). Pilot needs a model to plan clicks. |
-| How it sees your screen | Live video of your whole desktop | Button and field names as text, plus one picture of a window only when an icon has no name |
-| Asks before risky actions | Yes | Yes |
-| Stop it | Esc twice, or take the mouse | Esc twice, or move the mouse |
-| Ignores other voices | Not stated | **Yes** |
-
-<sub>Skydive details from [OpenAI's announcement](https://openai.com/index/meet-skydive/), checked December 17, 2026. We haven't raced them, so we don't claim Pilot is faster. Open Edith is not affiliated with OpenAI.</sub>
-
----
+macOS and Linux support for the desktop app is on the [roadmap](#roadmap).
 
 ## Quick start
 
-You need **Windows 10/11**, [uv](https://docs.astral.sh/uv/getting-started/installation/), [Node.js 22+](https://nodejs.org) and a microphone.
+**Requirements:** [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.11–3.13, [Node.js](https://nodejs.org) 22+ and a microphone. [Ollama](https://ollama.com/download) is optional, for offline use.
 
 ```bash
 git clone https://github.com/thisiskurubaran/OpenEDITH.git
 cd OpenEDITH
 uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser
-cd frontend && npm install && cd ..
+npm --prefix frontend install
 ```
 
-Grab a free key at **[build.nvidia.com](https://build.nvidia.com)** (starts with `nvapi-`) and set up the free model router in [steps 3 and 4](#3-free-nvidia-nemotron-api-key). Then double-click **`Start Ultron.cmd`** and try:
+Set up a model (see [Configuration](#configuration)), then start it.
 
-> **"What's the weather?"** … then **"Pilot mode. Open Calculator and add 12 and 30."** (start each with the wake word, "Ultron" for now)
-
-Pilot looks at up to 8 screens per request. For a long job it stops and asks; say *"keep going"* and it carries on.
-
----
-
-## Everything it does
-
-- 🎙️ **Hands-free.** Offline wake word, offline speech-to-text, a deep metallic voice.
-- ⚡ **Instant commands.** Time, volume, media, brightness, lock and opening apps run in about 0.1 s with no AI call at all.
-- 🧰 **Real tools.** Weather, web search, reminders and a morning brief, Google Calendar, Gmail (read and draft), memory, files, clipboard, browser automation, "what's on my screen".
-- 🖱️ **Pilot mode.** Drives any Windows app or website by voice, reusing the windows and tabs you already have open.
-- 🏠 **Works offline.** No internet? It falls back to a local [Ollama](https://ollama.com) model that runs on a 4 GB GPU.
-- 🆓 **Any brain you like.** Free NVIDIA Nemotron and OpenRouter models by default, or your own key for Gemini, OpenAI, Claude, GLM, DeepSeek or any OpenAI-compatible service.
-- 📱 **Telegram.** Send a text or a voice note from your phone, get a voice reply back.
-- 🔵 **Looks the part.** A floating orb on your desktop and a full-screen sci-fi HUD. Prefer a face? Say *"humanoid mode"*.
-
----
-
-## Privacy
-
-- Everything listens on `127.0.0.1` only. Telemetry from upstream is switched off.
-- Your wake word, speech-to-text and voiceprint stay on your PC. Only the text of your request goes to the AI model you chose, and the voice assistant can run fully local.
-- API keys, one-time codes and card numbers are scrubbed before anything reaches a cloud model.
-- "What's on my screen" uses a **local** vision model; those screenshots never leave your PC.
-- When you ask about your mail, calendar or the web, that text goes to the model you chose, like any request.
-- Pilot's driver is a free cloud model by default; you can point `ULTRON_PILOT_MODEL` at another one. Pilot sends the AI the **names** of the buttons on screen. Only to click an icon with no name does it send one picture of that one window to a free cloud vision model, never while a password field is showing, and Edith doesn't log the picture. That model provider's own policy applies.
-
-Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Found a vulnerability? Please open a private security advisory instead of a public issue.
-
----
-
-<details>
-<summary><b>📖 Full setup guide</b> (local models, free API keys, model router, keys file, running on macOS/Linux)</summary>
-
-## How it fits together
-
-```
- you ──voice──▶ orb / HUD ──▶ Edith server (127.0.0.1:8000)
-                                   │
-                                   ├──▶ OmniRoute (127.0.0.1:20128) ──▶ NVIDIA Nemotron (free)
-                                   │                                 └─▶ OpenRouter :free models
-                                   └──▶ Ollama (127.0.0.1:11434) ── local fallback + vision
-```
-
-## Requirements
-
-| | |
-|---|---|
-| OS | Windows 10/11 for the desktop orb, Pilot and most PC control (opening apps by name also works on macOS). The server, CLI and HUD also run on macOS/Linux. |
-| Python | 3.11 – 3.13 |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python package manager |
-| [Node.js](https://nodejs.org) 22+ | HUD frontend + OmniRoute |
-| [Ollama](https://ollama.com/download) | Local models (optional but recommended) |
-| [Rust](https://rustup.rs) | Only for the native extension (`--group desktop-native`) |
-| A microphone | For voice |
-
-## 1. Install
-
-> For a non-interactive / agent-driven setup checklist, see [`docs/getting-started/voice-assistant.md`](docs/getting-started/voice-assistant.md).
-
-```bash
-git clone https://github.com/thisiskurubaran/OpenEDITH.git
-cd OpenEDITH
-uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser --group desktop-native
-cd frontend && npm install && cd ..
-```
-
-Drop `--group desktop-native` if you do not have Rust installed; everything still works, a little slower.
-
-## 2. Local LLM (Ollama)
-
-1. Install Ollama from [ollama.com/download](https://ollama.com/download) and start it.
-2. Pull the default fallback model (≈2 GB, runs on 4 GB VRAM or CPU):
-
-   ```bash
-   ollama pull qwen3.5:2b
-   ```
-
-3. Check it answers:
-
-   ```bash
-   ollama run qwen3.5:2b "Say hi in five words"
-   ```
-
-Want a different local model? Pull it and set `OMNIROUTE_LOCAL_FALLBACK=<model>` (step 5). The same model is used for "what's on my screen" unless you set `ULTRON_VISION_MODEL`.
-
-**Fully offline?** Skip steps 3–4. Edith answers from Ollama whenever OmniRoute is unreachable. Expect slower replies (≈2–3 s to first word on a mid-range GPU vs. under 1 s on the cloud).
-
-## 3. Free NVIDIA Nemotron API key
-
-NVIDIA hosts Nemotron models for free (rate-limited) on its developer API.
-
-1. Go to **[build.nvidia.com](https://build.nvidia.com)** and sign in or create a free NVIDIA Developer account.
-2. Search for **Nemotron** and open a model page.
-3. Click **Get API Key** (sometimes shown as *Generate API Key*) and copy the key. It starts with `nvapi-`.
-4. Keep it somewhere safe. You will paste it into OmniRoute in the next step, and optionally into `cloud-keys.env`.
-
-**Optional second provider: OpenRouter.** Sign in at [openrouter.ai](https://openrouter.ai), open **Keys** → **Create Key** (starts with `sk-or-`). Models whose name ends in `:free` cost nothing. Having two providers means one being rate-limited does not stop Edith.
-
-> Free tiers change. If a model disappears, pick another free one in OmniRoute; no code changes needed.
-
-## 4. OmniRoute (free model router)
-
-OmniRoute is a local OpenAI-compatible gateway. Edith sends every chat to it, and it tries your free models in order, falling back automatically.
-
-1. Install and start it:
-
-   ```bash
-   npm install -g omniroute
-   omniroute --no-open
-   ```
-
-   On Windows, set `OMNIROUTE_SERVER_HOST=127.0.0.1` first so it only listens locally (the desktop app does this for you).
-
-2. Open the dashboard at **http://127.0.0.1:20128**.
-3. Under providers, add **NVIDIA** with your `nvapi-…` key, and **OpenRouter** with your `sk-or-…` key if you have one.
-4. Create a **combo** named exactly **`ultron-free`** and add models in this order:
-   1. an NVIDIA Nemotron model (fast "lightning"/"nano" variants first, bigger ones second)
-   2. one or two OpenRouter `:free` models
-5. Keep client API-key auth **off** for local use. Edith calls OmniRoute from the same machine without a key.
-
-> **Keep OmniRoute's storage key stable.** OmniRoute encrypts saved provider keys. Put a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` (any long random string, e.g. `openssl rand -hex 32`). Without it, your saved keys become unreadable after a restart.
-
-Using a different combo name? Set `OMNIROUTE_MODELS=<name>`. Pilot uses a free NVIDIA model through OmniRoute by default; set `ULTRON_PILOT_MODEL` to pick another.
-
-### Or skip OmniRoute: use Gemini, OpenAI, Claude, GLM or any other AI directly
-
-Put two lines in your keys file (step 5) and Edith talks to that provider itself:
-
-```ini
-ULTRON_PROVIDER=gemini
-GEMINI_API_KEY=your-key
-```
-
-| `ULTRON_PROVIDER` | Key name | Default model |
-|---|---|---|
-| `gemini` | `GEMINI_API_KEY` ([Google AI Studio](https://aistudio.google.com/apikey)) | `gemini-3.8-flash` |
-| `openai` | `OPENAI_API_KEY` | `gpt-6-luna` |
-| `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
-| `glm` | `ZAI_API_KEY` ([Z.ai](https://z.ai)) | `glm-5.3-flash` |
-| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
-| `openrouter` | `OPENROUTER_API_KEY` | `nvidia/nemotron-3.5-lightning:free` |
-| `nvidia` | `NVIDIA_API_KEY` | `nvidia/nemotron-3.5-lightning-30b-a3b` |
-| `custom` | `ULTRON_API_KEY`, plus `ULTRON_API_BASE=https://…/v1` | set `ULTRON_BRAIN_MODEL` |
-
-`custom` covers any other OpenAI-compatible service (Groq, Mistral, Together, LM Studio and so on). `ULTRON_BRAIN_MODEL=<model>` picks another model from your provider. If the provider fails, Edith falls back to your local Ollama model. One provider at a time: for automatic failover between several, use OmniRoute.
-
-## 5. Your keys file
-
-Create `~/.openjarvis/cloud-keys.env` (on Windows: `C:\Users\<you>\.openjarvis\cloud-keys.env`). The desktop app loads it at start and never logs the values. It lives outside the repo, so it can never be committed.
-
-```ini
-# Required for the cloud brain (also stored in OmniRoute)
-NVIDIA_API_KEY=nvapi-xxxxxxxx
-OPENROUTER_API_KEY=sk-or-xxxxxxxx
-
-# Optional: your name. Swapped in on THIS PC only, never sent to a cloud model.
-ULTRON_CREATOR=YourName
-
-# Optional: Telegram bot (get a token from @BotFather)
-TELEGRAM_BOT_TOKEN=
-
-# Optional: Gmail read + draft (use a Google "App password", not your real password)
-GMAIL_ADDRESS=
-GMAIL_APP_PASSWORD=
-
-# Optional: Google Calendar secret iCal URL (Calendar settings → "Secret address in iCal format")
-GOOGLE_CALENDAR_ICS=
-
-# Optional tuning
-ULTRON_HOME_CITY=
-OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
-
-# Optional: talk to the orb in another language (example: Brazilian Portuguese)
-ULTRON_STT_LANGUAGE=pt
-ULTRON_REPLY_LANGUAGE=Brazilian Portuguese
-ULTRON_VOICE=pt-BR-AntonioNeural
-ULTRON_DESKTOP_STT=small
-```
-
-`ULTRON_STT_LANGUAGE` is the Whisper language code the orb listens for (default `en`). Use a multilingual Whisper model with it (`small` or `base`, not the default `base.en`). `ULTRON_REPLY_LANGUAGE` makes the orb always answer in that language, and `ULTRON_VOICE` picks a matching Edge neural voice. In the HUD, pick **Settings → Language you speak → Português (Brasil)**.
-
-Then set the model in `~/.openjarvis/config.toml`:
-
-```toml
-[intelligence]
-default_model = "ultron-free"
-```
-
-## 6. Run it
-
-**Windows (desktop app with the orb):**
-
-```powershell
-.venv\Scripts\pythonw.exe -m ultron.ultron_desktop --open
-```
-
-or double-click **`Start Ultron.cmd`**. This starts OmniRoute and the Edith server hidden, shows the tray icon and floating orb, and opens the HUD. Right-click the orb or tray icon for options (mute mic, private offline voice, quit).
-
-**Any OS (server + HUD in the browser):**
+**Any OS: server and browser HUD**
 
 ```bash
 uv run ultron gui
 ```
 
-Then open **http://localhost:5173/ultron**.
+Open <http://localhost:5173/ultron>.
 
-**Talk to it:** say the wake word (**"Ultron"** for now), then your question. Or click the core in the HUD. Say **"pilot mode"** (or press **PILOT** in the HUD) to let it drive.
+**Windows: desktop app with the orb and tray**
 
-> Only one listener runs at a time. While the HUD's mic is on, the floating orb pauses itself so you are not answered twice. Turn the HUD mic off (or close it) and the orb resumes within ~8 seconds.
-
-## More about the voice assistant
-
-- **Voice ID and your PIN.** On first start Edith asks you to read four short sentences: three to learn your voice and one to check it. Then you choose a PIN of 6 to 12 digits. Setup can't be skipped while the voice lock is on. The voiceprint is a small file in `~/.openjarvis`, made by a local model, and never leaves your PC; the PIN is stored only as a salted hash. Your PIN unlocks Edith for 10 minutes when it doesn't recognise your voice, and five wrong tries lock the PIN out for 5 minutes. Replacing or resetting your voice and turning the voice lock off all need the PIN (Settings → Your voice and Voice lock); none of them can be done by voice alone.
-- **The neural orb.** The HUD's core is a live WebGL2 dust cloud: it ripples as you talk, folds tighter the harder Edith thinks, spins two rings while a tool runs and pulses as it speaks. Open `/ultron?orbdemo` to tour every state; Settings → Core switches back to the classic sphere.
-- **Two looks.** Say *"Humanoid mode"* (or *"back to the orb"*), or pick it in Settings → Look. Your choice is remembered.
-- **Safety.** Approval gates on side effects, an action log, CSRF + DNS-rebinding protection. Your name is swapped in on your PC after the reply comes back, never sent to the model.
-- **The whole OpenJarvis framework.** Agents, skills, presets, memory backends, evals and the learning loop are all still here via the `ultron` CLI:
-
-  ```bash
-  uv run ultron                     # chat in the terminal
-  uv run ultron init --preset deep-research --force
-  uv run ultron ask "Summarize this repo"
-  uv run ultron doctor              # check your setup
-  ```
-
-  Presets (`morning-digest-*`, `deep-research`, `code-assistant`, `scheduled-monitor`, `chat-simple`), skills, memory, agents and evals are documented in [`docs/`](docs/).
-
-## Troubleshooting
-
-| Symptom | Fix |
-|---|---|
-| Orb doesn't react to the wake word | A HUD tab is listening (see the note above), or the wrong mic is picked. Check `~/.openjarvis/desktop.log` for `Listening on …` and `Wake check:` lines. |
-| "Network error" opening the HUD | Vite listens on `localhost` (IPv6 on some PCs). Use `http://localhost:5173`, not `127.0.0.1`. |
-| Empty replies from Nemotron | Leave `OMNIROUTE_REASONING` unset (default `none`). Reasoning mode spends the whole reply on hidden thinking. |
-| Provider keys "expired" after restart | Set a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` and re-enter the keys once. |
-| Slow first local reply | Normal: the model loads into memory once (10–20 s), then stays warm. |
-| `ultron gui` won't start after an update | Close any open `ultron chat` window (it locks `ultron.exe`) and run `uv sync` again. |
-| Windows 11 Smart App Control blocks `ultron.exe` (`os error 4551`) | Edith starts its server and HUD through `python.exe -m ultron.cli` to avoid spawning the unsigned `ultron.exe` launcher. If Windows still blocks a CLI command, run `.venv\Scripts\python.exe -m ultron.cli doctor` instead of `ultron doctor`. |
-| "Pilot mode needs desktop control" | Pilot runs on Windows only, and needs `ULTRON_DISABLE_DESKTOP_CONTROL` unset. |
-
-Logs: `~/.openjarvis/desktop.log` (orb) and `~/.openjarvis/server.log` (server).
-
-</details>
-
----
-
-## FAQ
-
-**Is Pilot like OpenAI's Skydive?** Same idea: you say what you want and an AI operates your computer. Pilot is free, open source and runs on Windows today; Skydive is part of paid ChatGPT plans and runs on macOS. See the [comparison](#pilot-vs-openai-skydive).
-
-**Will it pay for things on its own?** No. It asks for your "yes" before clicks that buy, send, delete or install, and it never types passwords, PINs or card numbers. Paying is yours.
-
-**Is it safe to leave on?** With Voice ID on, it answers only voices it recognises as yours. It stops when you press Esc twice or touch the mouse, and switches Pilot off after 5 quiet minutes. It still clicks real buttons, so watch it the first few times.
-
-**Does Pilot work on macOS or Linux?** Not yet. It uses Windows UI Automation. A port is the most wanted contribution.
-
-<a id="is-it-really-free"></a>
-**Is it really free?** Yes. NVIDIA and OpenRouter both offer free, rate-limited tiers, and Ollama is free and fully local. You never need a credit card to run Edith. Pilot uses the same free key as the assistant, so there's no extra account.
-
-**Does it need a GPU?** No. Speech-to-text runs on the CPU. A 4 GB GPU makes the local fallback model faster.
-
-**Why "Edith"? Why does the code still say `ultron`?** Open Edith is a fork of Open Ultron, and Edith is its working name; it will get a final name before any release. The `ultron` command, the `ULTRON_*` settings and the `openjarvis` folders are kept so upstream updates still merge cleanly.
-
----
-
-## Contributing
-
-```bash
-uv sync --extra dev
-uv run pytest tests/ -q
+```powershell
+.venv\Scripts\pythonw.exe -m ultron.ultron_desktop --open
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Most wanted: **Pilot on macOS/Linux**, more instant commands, new wake-word variants, translations, new voices.
+Or double-click `Start Ultron.cmd`.
+
+On first start, setup asks you to read four short sentences and choose a PIN. Then say **"Ultron, what's the weather?"**
+
+## Configuration
+
+Settings live in `~/.openjarvis/` (on Windows, `C:\Users\<you>\.openjarvis\`), outside the repo. Set `OPENJARVIS_HOME` to use another folder.
+
+### Model
+
+The default brain is [OmniRoute](https://www.npmjs.com/package/omniroute), a local OpenAI-compatible router, with free models behind it:
+
+1. Get a free key from [build.nvidia.com](https://build.nvidia.com) (starts with `nvapi-`) and, optionally, [openrouter.ai](https://openrouter.ai) (starts with `sk-or-`).
+2. Install and start OmniRoute: `npm install -g omniroute && omniroute --no-open`.
+3. In its dashboard at <http://127.0.0.1:20128>, add your providers and create a combo named `ultron-free`.
+4. Put a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env`, or the saved keys can't be read after a restart.
+
+If OmniRoute can't be reached, Open Edith falls back to Ollama (`ollama pull qwen3.5:2b`).
+
+To call a provider directly instead, set it in the keys file:
+
+```ini
+ULTRON_PROVIDER=gemini      # gemini, openai, claude, glm, deepseek, openrouter, nvidia or custom
+GEMINI_API_KEY=your-key
+```
+
+`custom` takes `ULTRON_API_KEY` and `ULTRON_API_BASE` for any OpenAI-compatible API. `ULTRON_BRAIN_MODEL` picks the model.
+
+### Keys file
+
+`~/.openjarvis/cloud-keys.env` is loaded at start and its values are never logged.
+
+| Variable | Purpose |
+|---|---|
+| `NVIDIA_API_KEY`, `OPENROUTER_API_KEY` | Free cloud models |
+| `ULTRON_PROVIDER`, `ULTRON_BRAIN_MODEL` | Call one provider directly |
+| `ULTRON_PILOT_MODEL`, `ULTRON_VISION_MODEL` | Models for Pilot and screen reading |
+| `OMNIROUTE_MODELS`, `OMNIROUTE_LOCAL_FALLBACK` | OmniRoute combo name and local fallback model |
+| `GMAIL_ADDRESS`, `GMAIL_APP_PASSWORD` | Gmail read and draft (use an app password) |
+| `GOOGLE_CALENDAR_ICS` | Your calendar's secret iCal address |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot |
+| `ULTRON_CREATOR`, `ULTRON_HOME_CITY` | Your name (swapped in locally, never sent to a model) and city |
+| `ULTRON_STT_LANGUAGE`, `ULTRON_REPLY_LANGUAGE`, `ULTRON_VOICE`, `ULTRON_DESKTOP_STT` | Another language: Whisper language, reply language, voice, Whisper model |
+
+The `ultron` names are kept from upstream so updates still merge cleanly.
+
+## Owner voice lock
+
+Open Edith acts only for its owner, and it fails closed.
+
+- Setup is required. It learns your voice from three sentences and saves it only if a fourth matches. Then you choose a PIN of 6 to 12 digits.
+- Every spoken request is checked, including follow-ups and "yes" approvals. A stranger, a clip too short to judge, or a missing or broken model all mean no.
+- Strangers get a polite refusal from the desktop app, at most once every 30 seconds, and only if they said the wake word. Speech without the wake word is ignored.
+- Typed commands need your PIN, and so does the assistant API (`/v1/ultron/reply`). A correct PIN unlocks for 10 minutes. Five wrong tries lock the PIN out for 5 minutes.
+- The lock guards itself: replacing or resetting your voice and turning the lock off need the PIN, never just your voice.
+
+The voiceprint and a salted hash of the PIN are stored in `~/.openjarvis/voiceid/`, readable only by your user account. Voice matching can be fooled by recordings or clones, so treat the PIN as the real key.
+
+Not covered yet: Telegram (limit it with the channel's allowed chat IDs) and the general OpenJarvis chat API (`/v1/chat/completions`), which gets an API key requirement next.
+
+## Security and privacy
+
+- All servers bind to `127.0.0.1`. Upstream telemetry is switched off.
+- The wake word, speech-to-text, voiceprint and screen reading stay on your PC.
+- Requests go to the model you chose. API keys, one-time codes and card numbers are scrubbed first.
+- Pilot sends the model the names of on-screen controls, and a picture of one window only when an icon has no name.
+- Actions that send, post, delete or pay wait for your approval.
+
+Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Report vulnerabilities through a private security advisory, not a public issue.
+
+## Development
+
+```bash
+uv sync --extra dev                  # Python dependencies and tools
+uv run pytest tests/ -q              # Python tests
+uv run ruff check src tests          # lint
+uv run ruff format src tests         # format
+
+npm --prefix frontend test           # frontend tests (Vitest)
+npm --prefix frontend run build      # type-check and build
+npm --prefix frontend run dev        # HUD dev server on :5173
+```
+
+### Layout
+
+| Path | What's there |
+|---|---|
+| `src/ultron/server/` | FastAPI server; `ultron_brain.py` routes requests to tools and models |
+| `src/ultron/ultron_desktop.py` | Windows desktop app: tray, orb, wake-word ears |
+| `src/ultron/voice_id.py`, `voice_lock.py` | Speaker check, PIN and unlock sessions |
+| `frontend/` | React and Vite HUD; `src/pages/UltronPage.tsx` is the voice page |
+| `docs/` | OpenJarvis framework docs: agents, skills, presets, memory, evals |
+
+The full OpenJarvis framework is still available through the `ultron` CLI: `uv run ultron`, `uv run ultron ask "…"`, `uv run ultron doctor`.
+
+### Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The orb doesn't react to the wake word | Only one listener runs at a time: close the HUD mic. Check `~/.openjarvis/desktop.log` |
+| "Network error" in the HUD | Use `http://localhost:5173`, not `127.0.0.1` |
+| Empty replies from Nemotron | Leave `OMNIROUTE_REASONING` unset |
+| Windows blocks `ultron.exe` | Run `.venv\Scripts\python.exe -m ultron.cli doctor` instead |
+
+Logs: `~/.openjarvis/desktop.log` and `~/.openjarvis/server.log`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ## Roadmap
 
-- [x] Pilot mode: Edith drives your Windows PC
-- [x] Owner voice lock with a PIN fallback
+- [x] Pilot mode on Windows
+- [x] Owner voice lock with PIN fallback
+- [ ] "Hey Edith" wake word and the rest of the rename
+- [ ] Shell tool off by default; API key required
+- [ ] Desktop app and Pilot on macOS and Linux
 - [ ] One-click Windows installer
-- [ ] Pilot on macOS and Linux
-- [ ] macOS + Linux desktop orb
-- [ ] "Hey Edith" wake word
-- [ ] Custom wake words from the settings drawer
-- [ ] More free providers in the default OmniRoute combo
-
----
 
 ## Credits
 
-> Open Edith is a modified fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) by Nitish, built on [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). Licensed under Apache 2.0.
-
-### OpenJarvis
-
-Open Ultron would not exist without **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, created and owned by the **[open-jarvis](https://github.com/open-jarvis)** organization and developed at Stanford's **[Hazy Research](https://hazyresearch.stanford.edu/)** and **[Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([Stanford SAIL](https://ai.stanford.edu/)), as part of the [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research initiative.
+Open Edith is a modified fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) by Nitish, which builds on [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). OpenJarvis was created by the [open-jarvis](https://github.com/open-jarvis) organization and developed at Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/).
 
 **OpenJarvis authors:** Jon Saad-Falcon, Avanika Narayan, Robby Manihani, Tanvir Bhathal, Herumb Shandilya, Hakki Orhun Akengin, Gabriel Bo, Andrew Park, Matthew Hart, Caia Costello, Chuan Li, Christopher Ré and Azalia Mirhoseini.
 
-**What comes from OpenJarvis:** the framework itself: the engine layer (Ollama, vLLM, cloud engines), agents, tools and registries, memory and storage backends, skills, connectors, channels, presets, the eval suite, the learning loop, the Rust security crates, the CLI and the base web/desktop UI.
+- OpenJarvis provides the framework: engines, agents, tools, memory, skills, connectors, channels, presets, evals, the learning loop, the Rust crates, the CLI and the base UI.
+- Open Ultron added the voice assistant and Pilot: the desktop orb and tray, the wake word, the HUD, Pilot mode, the OmniRoute engine with local fallback, the assistant tools, Telegram voice notes and telemetry removal.
+- Voice ID uses [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 ([model](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0). Pilot's one-command-per-line design was inspired by [Freefall](https://github.com/walidboulanouar/freefall) (MIT).
 
-**What Open Ultron adds:** the voice assistant layer and Pilot: desktop orb and tray app, offline "Ultron" wake word, the holographic HUD, Pilot mode, the OmniRoute free-model engine with local fallback, the assistant brain and its tools (PC, browser, desktop control, reminders, calendar, Gmail, screen reading), the Ultron voice, Telegram voice notes, secret redaction for assistant tool output, and telemetry removal.
-
-Open Ultron is a derivative work used under the [Apache License 2.0](LICENSE); the original copyright notice is kept and attribution is in [NOTICE](NOTICE). Project site: [openjarvis.stanford.edu](https://openjarvis.stanford.edu/). If you use the framework in research, please cite the original paper:
+If you use the framework in research, please cite OpenJarvis:
 
 ```bibtex
 @misc{saadfalcon2026openjarvispersonalaipersonal,
@@ -406,12 +215,8 @@ Open Ultron is a derivative work used under the [Apache License 2.0](LICENSE); t
 }
 ```
 
-Voice ID uses the [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model trained on VoxCeleb ([model](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0), run locally with onnxruntime.
-
-Pilot mode's one-command-per-line design was inspired by [Freefall](https://github.com/walidboulanouar/freefall) (MIT) by Walid Boulanouar.
-
-Open Edith is an independent project and is not affiliated with or endorsed by the Open Ultron author, the OpenJarvis authors, OpenAI, NVIDIA, OpenRouter or OmniRoute. Skydive is a product of OpenAI.
+Open Edith is an independent project and is not affiliated with or endorsed by the Open Ultron author, the OpenJarvis authors, OpenAI, NVIDIA, OpenRouter or OmniRoute.
 
 ## License
 
-[Apache 2.0](LICENSE)
+[Apache License 2.0](LICENSE). Attribution is in [NOTICE](NOTICE).

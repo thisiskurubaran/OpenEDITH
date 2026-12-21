@@ -86,6 +86,10 @@ def _client() -> TestClient:
 
 
 def test_route_sends_frames_only_when_asked(brain, monkeypatch):
+    # Owner voice lock: this test is about the stream, so the owner is unlocked.
+    from ultron import voice_lock
+
+    monkeypatch.setattr(voice_lock, "allowed", lambda headers: "unlocked")
     monkeypatch.setattr(brain, "_chat_stream", _script(1))
     client = _client()
     plain = client.post("/v1/ultron/reply/stream", json={"messages": MSGS})

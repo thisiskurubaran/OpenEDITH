@@ -141,12 +141,6 @@ PENDING_SECONDS = 120  # a question left unanswered this long is dropped
 _DRAFTS: dict[str, dict[str, Any]] = {}
 
 
-def _confirm_pending() -> bool:
-    """Is some send/post/PC action waiting for a yes right now?"""
-    now = time.time()
-    return any(now - d.get("ts", now) <= PENDING_SECONDS for d in _DRAFTS.values())
-
-
 _FINAL: dict[str, str] = {}  # conversation id -> private local answer to show as-is
 
 TOOLS = [
@@ -1952,9 +1946,25 @@ def ultron_apps(request: Request, day: str = "today") -> dict[str, Any]:
     return app_tracker.usage(day, 5)
 
 
+def _require_owner(request: Request) -> None:
+    """Owner voice lock: a request reaches the assistant only with a voice pass
+    (from /voice/check), a PIN unlock session, the desktop app's key, or the lock
+    turned off. Anything else (typed, scripted, a stranger) gets 423 Locked: no
+    tool runs and nothing is sent to a model."""
+    from ultron import voice_lock
+
+    if voice_lock.allowed(request.headers) is None:
+        raise HTTPException(
+            status_code=423,
+            detail="Locked: I only take requests from my owner. Say it, or unlock"
+            " with your PIN.",
+        )
+
+
 @ultron_router.post("/v1/ultron/reply")
 def ultron_reply(req: _ReplyRequest, request: Request) -> dict[str, Any]:
     _check(request, json_body=True)
+    _require_owner(request)
     text, pending = reply(req.conversation_id, req.messages)
     from ultron.server import assistant_tools
 
@@ -1970,6 +1980,7 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
     in so the HUD orb can show thinking effort and tool use.
     """
     _check(request, json_body=True)
+    _require_owner(request)
 
     def body():
         from ultron.server import assistant_tools
@@ -2236,16 +2247,20 @@ async def ultron_voice_learn(request: Request) -> dict[str, Any]:
 @ultron_router.post("/v1/ultron/voice/check")
 async def ultron_voice_check(request: Request, rate: int = 16000) -> dict[str, Any]:
     """Is this the owner talking? Body: raw 16-bit mono PCM at `rate` Hz (no decoding,
-    so it's fast: the window checks each sentence its browser ears heard)."""
+    so it's fast: the window checks each sentence its browser ears heard).
+
+    Owner voice lock: fails closed (no voice learned, no model, an error or a clip
+    too short to judge all answer no). A yes comes with a single-use voice pass
+    for the request that follows (see _require_owner)."""
     _check(request)
     import asyncio
 
     import numpy as np
 
-    from ultron import voice_id
+    from ultron import voice_id, voice_lock
 
-    if not voice_id.active():
-        return {"owner": True, "score": None}
+    if not voice_lock.lock_on():
+        return {"owner": True, "score": None, "reason": "lock_off"}
     if not 8000 <= rate <= 96000:
         raise HTTPException(
             status_code=400, detail="Sample rate must be between 8000 and 96000 Hz"
@@ -2278,24 +2293,16 @@ async def ultron_voice_check(request: Request, rate: int = 16000) -> dict[str, A
         if len(pcm)
         else np.zeros(0, np.float32)
     )
-    try:
-        score = await asyncio.to_thread(voice_id.score, clip)
-    except Exception:  # a broken model must never make Ultron deaf
-        logger.warning("Voice check failed", exc_info=True)
-        score = None
-    if score is None and _confirm_pending():
-        # A short "yes" can't be told apart from someone else's, and right now a yes
-        # sends, posts or runs something: only a voice we could judge may answer (#81).
-        logger.info(
-            "Voice check %.1f s: too short while a yes is pending",
-            len(clip) / voice_id.SR,
-        )
-        return {"owner": False, "score": None, "too_short": True}
-    owner = score is None or score >= voice_id.THRESHOLD
+    v = await asyncio.to_thread(voice_id.check, clip)  # never raises
     logger.info(
-        "Voice check %.1f s: score %s, owner %s", len(clip) / voice_id.SR, score, owner
+        "Voice check %.1f s: %s, score %s", len(clip) / voice_id.SR, v.reason, v.score
     )
-    return {"owner": owner, "score": score}
+    out: dict[str, Any] = {"owner": v.owner, "score": v.score, "reason": v.reason}
+    if v.reason == "too_short":
+        out["too_short"] = True
+    if v.owner:
+        out["pass"] = voice_lock.issue_pass()
+    return out
 
 
 @ultron_router.delete("/v1/ultron/voice")

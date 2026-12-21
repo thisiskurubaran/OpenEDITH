@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type React from 'react';
 import { PIN_RE, lockNow, setLockOn, setPin, unlock, unlockedMinutes, type LockState } from '../lib/voiceLock';
 
 /** A masked, digits-only PIN box. */
@@ -110,5 +111,33 @@ export function VoiceLockSettings({ lock, onChange, onSetup }: { lock: LockState
       )}
       <p className="jv-voice-status" role="status">{status}</p>
     </>
+  );
+}
+
+/** The PIN fallback, asked when a request was refused (423 Locked): unlock, then
+ * the page sends the same request again. */
+export function UnlockPrompt({ text, onUnlocked, onCancel }: { text: string; onUnlocked: () => void; onCancel: () => void }) {
+  const [pin, setPinValue] = useState('');
+  const [status, setStatus] = useState('');
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const err = await unlock(pin);
+    setPinValue('');
+    if (err) return setStatus(err);
+    onUnlocked();
+  };
+  return (
+    <div className="jv-scrim jv-tour-scrim">
+      <form className="jv-panel jv-unlock" role="dialog" aria-modal="true" aria-label="Unlock with your PIN" onSubmit={(e) => void go(e)}>
+        <h2>Unlock with your PIN</h2>
+        <p className="jv-hint">I only take requests from my owner. Enter your PIN and I’ll do “{text}”, and stay unlocked for 10 minutes.</p>
+        <PinField label="PIN" value={pin} onChange={setPinValue} autoFocus />
+        <p className="jv-voice-status" role="status">{status}</p>
+        <div className="jv-voice-actions">
+          <button type="button" className="jv-reset" onClick={onCancel}>Cancel</button>
+          <button type="submit" className="jv-reset jv-go" disabled={!PIN_RE.test(pin)}>Unlock</button>
+        </div>
+      </form>
+    </div>
   );
 }
