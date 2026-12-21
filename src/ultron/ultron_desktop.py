@@ -1,5 +1,5 @@
-"""Ultron desktop app: a tray icon that keeps Ultron running in the background
-and always listening for "Ultron".
+"""Edith desktop app: a tray icon that keeps Edith running in the background
+and always listening for "Hey Edith".
 
 Run:  .venv\\Scripts\\pythonw.exe -m ultron.ultron_desktop
 (the tray menu can also make it start with Windows).
@@ -7,8 +7,8 @@ Run:  .venv\\Scripts\\pythonw.exe -m ultron.ultron_desktop
 Privacy by design:
 - Microphone audio never leaves this PC. The wake word (openWakeWord) and
   speech-to-text (faster-whisper) both run locally. Only the sentence you say
-  after "Ultron" is sent, as text, to the Ultron server on 127.0.0.1.
-- After a reply Ultron listens for a follow-up for a few seconds only, so
+  after "Hey Edith" is sent, as text, to the Edith server on 127.0.0.1.
+- After a reply Edith listens for a follow-up for a few seconds only, so
   nearby conversation isn't transcribed and sent to the cloud.
 - "Private voice" in the tray speaks with the offline Windows voice, so reply
   text isn't sent to Microsoft's online neural voice either.
@@ -37,7 +37,7 @@ from urllib.parse import urlparse
 import httpx
 import numpy as np
 
-from ultron import voice_id, voice_lock
+from ultron import voice_id, voice_lock, wake
 from ultron.core.paths import get_config_dir
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -75,13 +75,10 @@ _STOP = re.compile(
 _STOP_SPEECH = re.compile(
     r"^\W*(stop|wait|enough|quiet|shut up|ruko|bas|chup)\b\W*$", re.I
 )
-# ponytail: speech-to-text spellings of "Ultron"; add more here if it misses you.
-_ULTRON = r"(ultron|ultrons|iron ?tron|iron throne|ultran|ultrin|altron|alltron|all tron|ul tron|ultra on|ultraon|old ron|ultrón)"
-_WAKE_PREFIX = re.compile(r"^\W*(hey|hi|he|okay|ok)?\W*" + _ULTRON + r"\b\W*", re.I)
-_WAKE_ANY = re.compile(
-    r"\b" + _ULTRON + r"\b", re.I
-)  # detection: "Ultron" anywhere in the burst
-_STT_HINTS = "Ultron, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
+# "Hey Edith": one definition shared with the server and the browser (ultron.wake).
+_WAKE_PREFIX = wake.WAKE_PREFIX  # cleanup: drop a leading "Hey Edith"
+_WAKE_ANY = wake.WAKE_ANY  # detection: "Hey Edith" anywhere in the burst
+_STT_HINTS = "Hey Edith, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
 )
@@ -641,7 +638,7 @@ class Ears:
     def _models(self):
         from faster_whisper import WhisperModel
 
-        # No ready-made offline "Ultron" detector exists, so a tiny Whisper model checks the
+        # No ready-made offline "Hey Edith" detector exists, so a tiny Whisper model checks the
         # first moment of every burst of speech (~0.3 s on an idle CPU), then base.en hears the rest.
         wake = WhisperModel("tiny.en", device="cpu", compute_type="int8", cpu_threads=2)
         stt = WhisperModel(
@@ -657,7 +654,7 @@ class Ears:
             audio,
             language="en",
             beam_size=1,
-            hotwords="Ultron",
+            hotwords="Edith",
             without_timestamps=True,
         )
         heard = " ".join(seg.text for seg in segs)
@@ -1072,7 +1069,7 @@ class Widget:
         threading.Thread(target=render, daemon=True, name="ultron-orb").start()
         self._pill_init(tk, sw)
         self.menu = tk.Menu(self.win, tearoff=0)
-        self.menu.add_command(label="Open Ultron", command=open_hud)
+        self.menu.add_command(label="Open Edith", command=open_hud)
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
         for ev, fn in (
             ("<ButtonPress-1>", self._down),
@@ -1195,14 +1192,14 @@ class UltronApp:
         "starting": (110, 110, 110),
     }
     TIPS = {
-        "idle": 'Edith: say "Ultron"',
+        "idle": 'Edith: say "Hey Edith"',
         "follow": "Edith: listening for your follow-up",
         "hearing": "Edith: hearing you",
         "thinking": "Edith: thinking",
-        "speaking": "Ultron: speaking",
-        "paused": "Ultron: microphone off",
-        "error": "Ultron: microphone problem (see desktop.log)",
-        "starting": "Ultron: starting up",
+        "speaking": "Edith: speaking",
+        "paused": "Edith: microphone off",
+        "error": "Edith: microphone problem (see desktop.log)",
+        "starting": "Edith: starting up",
     }
 
     def __init__(self):
@@ -1325,7 +1322,7 @@ class UltronApp:
                 checked=lambda _i: self.s.get("widget", True),
             ),
             Item(
-                'Listening ("Ultron")',
+                'Listening ("Hey Edith")',
                 self._toggle("listening"),
                 checked=lambda _i: self.s["listening"],
             ),
@@ -1367,7 +1364,7 @@ class UltronApp:
         threading.Thread(target=self._events, daemon=True, name="ultron-events").start()
         threading.Thread(target=self.ears.run, daemon=True, name="ultron-ears").start()
         if voice_id.enrolled():
-            self.mouth.say("Ultron online.")
+            self.mouth.say("Edith online.")
         else:  # owner voice lock: nothing else works until the owner's voice is learned
             open_hud()
             self.mouth.say(SETUP_PROMPT)
@@ -1443,13 +1440,14 @@ def main() -> None:
 if __name__ == "__main__":
     if "--check" in sys.argv:  # quick self-check, no mic or tray
         assert (
-            _WAKE_PREFIX.sub("", "Hey Ultron, what's the time?").strip()
+            _WAKE_PREFIX.sub("", "Hey Edith, what's the time?").strip()
             == "what's the time?"
         )
         assert (
-            _WAKE_PREFIX.match(" He Ultron")
-            and _WAKE_PREFIX.match("Altron.")
-            and not _WAKE_PREFIX.match("Ultraviolet light")
+            _WAKE_ANY.search(" Hey, Edith.")
+            and _WAKE_ANY.search("Okay Edyth")
+            and not _WAKE_ANY.search("edit this file")
+            and not _WAKE_ANY.search("Ultron, the iron throne")
         )
         assert _HALLUCINATION.match("Thank you.") and not _HALLUCINATION.match(
             "thank you for the help"
