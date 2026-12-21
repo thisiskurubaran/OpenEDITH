@@ -274,7 +274,7 @@ def brain(client, monkeypatch):
 
     seen = []
 
-    def fake_reply(conversation_id, messages):
+    def fake_reply(conversation_id, messages, approve_ok=False):
         seen.append(messages[-1]["content"])
         return "done", False
 
@@ -388,7 +388,9 @@ def test_strangers_yes_cannot_approve_a_pending_action(client, monkeypatch):
         {"voice": {"ts": time.time(), "kind": "pc", "say": "Send it?"}},
     )
     monkeypatch.setattr(
-        ultron_brain, "reply", lambda cid, msgs: sent.append(msgs) or ("Sent.", False)
+        ultron_brain,
+        "reply",
+        lambda cid, msgs, ok=False: sent.append(msgs) or ("Sent.", False),
     )
     got = _check(client, monkeypatch, voice_id.Verdict(False, "stranger", 0.05))
     assert got["owner"] is False
@@ -396,3 +398,146 @@ def test_strangers_yes_cannot_approve_a_pending_action(client, monkeypatch):
         ask(client, "yes", **{"X-Ultron-Pass": got.get("pass", "")}).status_code == 423
     )
     assert sent == [] and "voice" in ultron_brain._DRAFTS
+
+
+# -- slice 6: risky actions need the PIN or a click -----------------------------------
+
+
+@pytest.fixture
+def held(monkeypatch):
+    """A risky PC action waiting in the 'voice' conversation, with a fake runner."""
+    import sys
+    import time
+    import types
+
+    from ultron.server import ultron_brain
+
+    ran = []
+    mod = types.ModuleType("fake_power")
+    mod.execute = lambda action, args: ran.append(action) or "Shutting down."
+    monkeypatch.setitem(sys.modules, "fake_power", mod)
+    monkeypatch.setattr(ultron_brain, "_modules", lambda: [mod])
+    monkeypatch.setattr(ultron_brain, "log_action", lambda *a, **k: None)
+    monkeypatch.setattr(
+        ultron_brain,
+        "_DRAFTS",
+        {
+            "voice": {
+                "ts": time.time(),
+                "kind": "pc",
+                "mod": "fake_power",
+                "say": "I'm about to shut down the PC. Say yes, or cancel.",
+                "action": "power",
+                "args": {"action": "shutdown"},
+            }
+        },
+    )
+    return ran
+
+
+def _say(client, text, **headers):
+    return client.post(
+        "/v1/ultron/reply",
+        json={
+            "conversation_id": "voice",
+            "messages": [{"role": "user", "content": text}],
+        },
+        headers=headers,
+    ).json()
+
+
+def test_owner_voice_yes_alone_does_not_run_a_risky_action(client, held, monkeypatch):
+    from ultron.server import ultron_brain
+
+    got = _check(client, monkeypatch, voice_id.Verdict(True, "owner", 0.8))
+    r = _say(client, "yes", **{"X-Ultron-Pass": got["pass"]})
+    assert r["text"] == ultron_brain.NEEDS_APPROVAL and r["draft_pending"] is True
+    assert held == []  # nothing ran: a recording or clone of the voice isn't enough
+    assert "voice" in ultron_brain._DRAFTS
+
+
+def test_desktop_app_yes_alone_does_not_run_it_either(client, held):
+    r = _say(client, "yes please", **{"X-Ultron-App": voice_lock.app_key()})
+    assert r["draft_pending"] is True and held == []
+
+
+def test_yes_after_unlocking_with_the_pin_runs_it(client, held):
+    voice_lock.set_pin(PIN)
+    r = _say(client, "yes", **{"X-Ultron-Unlock": voice_lock.unlock(PIN)})
+    assert r == {"text": "Shutting down.", "draft_pending": False} and held == ["power"]
+
+
+def test_yes_with_the_lock_off_runs_it(client, held):
+    voice_lock.set_pin(PIN)
+    voice_lock.set_lock(False, PIN)
+    assert _say(client, "yes")["text"] == "Shutting down." and held == ["power"]
+
+
+def test_cancel_by_voice_still_works(client, held, monkeypatch):
+    got = _check(client, monkeypatch, voice_id.Verdict(True, "owner", 0.8))
+    r = _say(client, "cancel", **{"X-Ultron-Pass": got["pass"]})
+    assert r == {"text": "Okay, cancelled.", "draft_pending": False} and held == []
+
+
+def test_click_approve_runs_it_and_cancel_drops_it(client, held):
+    from ultron.server import ultron_brain
+
+    pending = client.get("/v1/ultron/approvals").json()["pending"]
+    assert [p["conversation_id"] for p in pending] == ["voice"]
+    assert "tap Approve" in pending[0]["say"] and 0 < pending[0]["expires_in"] <= 120
+    assert client.post("/v1/ultron/approvals/voice", json={"approve": True}).json() == {
+        "text": "Shutting down."
+    }
+    assert held == ["power"] and ultron_brain._DRAFTS == {}
+    # Nothing left: a second click (or a replay) does nothing.
+    r = client.post("/v1/ultron/approvals/voice", json={"approve": True})
+    assert r.status_code == 404 and held == ["power"]
+
+
+def test_click_cancel_drops_it(client, held):
+    r = client.post("/v1/ultron/approvals/voice", json={"approve": False})
+    assert r.json() == {"text": "Okay, cancelled."} and held == []
+    assert client.get("/v1/ultron/approvals").json() == {"pending": []}
+
+
+def test_click_must_be_json_from_this_app(client, held):
+    # A form post from another site can't approve (CSRF): JSON and our origin only.
+    r = client.post("/v1/ultron/approvals/voice", data={"approve": "true"})
+    assert r.status_code in (415, 422) and held == []
+    r = client.post(
+        "/v1/ultron/approvals/voice",
+        json={"approve": True},
+        headers={"Origin": "http://evil.example"},
+    )
+    assert r.status_code == 403 and held == []
+
+
+def test_expired_actions_are_not_shown_or_approvable(client, held):
+    from ultron.server import ultron_brain
+
+    ultron_brain._DRAFTS["voice"]["ts"] -= ultron_brain.PENDING_SECONDS + 1
+    assert client.get("/v1/ultron/approvals").json() == {"pending": []}
+    assert (
+        client.post("/v1/ultron/approvals/voice", json={"approve": True}).status_code
+        == 404
+    )
+    assert held == []
+
+
+def test_email_draft_needs_the_click_too(client, monkeypatch):
+    import time
+
+    from ultron.server import ultron_brain
+
+    sent = []
+    monkeypatch.setattr(ultron_brain, "send_email", lambda *a: sent.append(a))
+    monkeypatch.setattr(ultron_brain, "log_action", lambda *a, **k: None)
+    monkeypatch.setattr(
+        ultron_brain,
+        "_DRAFTS",
+        {"voice": {"ts": time.time(), "to": "a@b.co", "subject": "Hi", "body": "Yo"}},
+    )
+    r = _say(client, "send it", **{"X-Ultron-App": voice_lock.app_key()})
+    assert r["text"] == ultron_brain.NEEDS_APPROVAL and sent == []
+    r = client.post("/v1/ultron/approvals/voice", json={"approve": True}).json()
+    assert sent == [("a@b.co", "Hi", "Yo")] and "has been sent" in r["text"]

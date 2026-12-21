@@ -11,8 +11,8 @@ import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
 import { Specs } from '../components/Specs';
 import { NeuralOrb } from '../lib/neuralOrb';
 import { PIN, UltronTour, VOICE } from '../components/UltronTour';
-import { UnlockPrompt, VoiceLockSettings } from '../components/VoiceLock';
-import { dropPass, lockHeaders, lockState, needsSetup, type LockState } from '../lib/voiceLock';
+import { ApprovalCard, UnlockPrompt, VoiceLockSettings } from '../components/VoiceLock';
+import { decide, dropPass, lockHeaders, lockState, needsSetup, pendingApprovals, type Approval, type LockState } from '../lib/voiceLock';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
 import { OrbParams, demoFrame, resolveOrbState, splitStatusFrames, type Effort, type OrbEvent, type OrbState } from '../lib/orbStates';
 
@@ -287,6 +287,9 @@ export function UltronPage() {
   lockRef.current = lock;
   // A request the lock refused, waiting for the PIN (UnlockPrompt), then resent.
   const [unlockFor, setUnlockFor] = useState<string | null>(null);
+  // Risky actions held for an Approve click (from here, the desktop app or Telegram).
+  const [approvals, setApprovals] = useState<Approval[]>([]);
+  const refreshApprovals = useCallback(() => void pendingApprovals().then(setApprovals), []);
   const refreshLock = useCallback(() => {
     void lockState().then((s) => {
       setLock(s);
@@ -1049,12 +1052,13 @@ export function UltronPage() {
           }
         })
         .catch(() => undefined);
+      refreshApprovals();
     };
     pollRef.current = tick;
     tick(); // at once, so the saved look (orb or humanoid) shows on open
     const id = setInterval(tick, 4000);
     return () => clearInterval(id);
-  }, [announce, say]);
+  }, [announce, say, refreshApprovals]);
 
   /** Shared by both ears: filter noise, apply the wake word, then answer. */
   const handleHeard = useCallback(
@@ -1760,6 +1764,17 @@ export function UltronPage() {
       )}
 
       {tour !== null && <UltronTour key={tour} start={tour} onClose={closeTour} />}
+      {tour === null && (
+        <ApprovalCard
+          items={approvals}
+          onDecide={(a, approve) =>
+            void decide(a.conversation_id, approve).then((text) => {
+              refreshApprovals();
+              void announce(text);
+            })
+          }
+        />
+      )}
       {unlockFor !== null && tour === null && (
         <UnlockPrompt
           text={unlockFor}
@@ -2299,6 +2314,10 @@ const CSS = `
 .jv-tour-dots .on{background:var(--acc)}
 .jv-tour-count{color:var(--muted);font-size:12px;letter-spacing:.08em}
 .jv-tour-foot{display:flex;gap:10px;margin-top:8px}
+.jv-approve{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));gap:10px;z-index:15;border-color:var(--acc)}
+.jv-approve h2{margin:0;font:600 13px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--acc)}
+.jv-approve-item{display:flex;flex-direction:column;gap:10px}
+.jv-approve-item p{margin:0;color:var(--text);font-size:15px;line-height:1.5}
 .jv-unlock{margin:auto;width:min(420px,calc(100% - 32px));gap:12px;padding:24px 28px}
 .jv-unlock h2{margin:0;font:600 13px/1 "Cascadia Mono",Consolas,monospace;letter-spacing:.3em;text-transform:uppercase;color:var(--acc)}
 .jv-pin-form{display:flex;flex-direction:column;gap:10px;max-width:320px}

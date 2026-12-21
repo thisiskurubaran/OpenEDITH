@@ -938,46 +938,81 @@ def _who(addr: str) -> str:
 
 
 def _announce(d: dict[str, Any]) -> str:
+    from ultron import voice_lock
+
     if d.get("kind") == "pc":
-        return d["say"]
+        said = d["say"]
+    else:
+        said = (
+            f"Here's the draft to {_who(d['to'])}. Subject: {d['subject']}. Message: {d['body']} "
+            "Say send to send it, or cancel to discard it."
+        )
+    if voice_lock.lock_on():
+        said += " To go ahead, tap Approve on screen, or say yes after unlocking with your PIN."
+    return said
+
+
+# Owner voice lock: a voice can be recorded or cloned, so a spoken "yes" alone never
+# runs a held action. It needs the PIN (an unlock session) or a click on Approve.
+NEEDS_APPROVAL = (
+    "That needs your PIN or a click: tap Approve on screen, or unlock with your PIN"
+    " and say yes."
+)
+
+
+def _run_draft(conv: str, draft: dict[str, Any], how: str) -> str:
+    """Run an approved draft/action and log who approved it (``how``)."""
+    if draft.get("kind") == "pc":
+        mod_name = draft.get("mod", "ultron.server.pc_control")
+        mod = next((m for m in _modules() if m.__name__ == mod_name), None)
+        if mod is None:
+            return "That action is disabled."
+        try:
+            result = mod.execute(draft["action"], draft["args"])
+        except Exception as exc:
+            logger.warning("PC action %s failed: %s", draft["action"], exc)
+            result = f"That didn't work: {exc}"
+        log_action(conv, f"approved:{draft['action']}:{how}", draft["args"], result)
+        return result
+    try:
+        send_email(draft["to"], draft["subject"], draft["body"])
+        log_action(
+            conv,
+            f"approved:send_email:{how}",
+            {"to": draft["to"], "subject": draft["subject"]},
+            "sent",
+        )
+        return f"Done. Your email to {_who(draft['to'])} has been sent."
+    except Exception as exc:
+        logger.warning("Sending email failed: %s", exc)
+        return f"I couldn't send that email: {exc}"
+
+
+def _cancelled(draft: dict[str, Any]) -> str:
     return (
-        f"Here's the draft to {_who(d['to'])}. Subject: {d['subject']}. Message: {d['body']} "
-        "Say send to send it, or cancel to discard it."
+        "Okay, cancelled."
+        if draft.get("kind") == "pc"
+        else "Okay, I've discarded that draft."
     )
 
 
-def _approved(conv: str, draft: dict[str, Any], last: str) -> str | None:
-    """Handle a pending draft/action. Returns the reply, or None to continue normally."""
-    if draft.get("kind") == "pc":
-        if _YES.match(last) or _restates(last, draft.get("say", "")):
-            mod_name = draft.get("mod", "ultron.server.pc_control")
-            mod = next((m for m in _modules() if m.__name__ == mod_name), None)
-            if mod is None:
-                return "That action is disabled."
-            try:
-                result = mod.execute(draft["action"], draft["args"])
-            except Exception as exc:
-                logger.warning("PC action %s failed: %s", draft["action"], exc)
-                result = f"That didn't work: {exc}"
-            log_action(conv, f"approved:{draft['action']}", draft["args"], result)
-            return result
-        if _NO.match(last):
-            return "Okay, cancelled."
-    elif _YES.match(last):
-        try:
-            send_email(draft["to"], draft["subject"], draft["body"])
-            log_action(
-                conv,
-                "approved:send_email",
-                {"to": draft["to"], "subject": draft["subject"]},
-                "sent",
-            )
-            return f"Done. Your email to {_who(draft['to'])} has been sent."
-        except Exception as exc:
-            logger.warning("Sending email failed: %s", exc)
-            return f"I couldn't send that email: {exc}"
+def _approved(
+    conv: str, draft: dict[str, Any], last: str, approve_ok: bool = False
+) -> str | None:
+    """Handle a pending draft/action. Returns the reply, or None to continue normally.
+
+    ``approve_ok``: the request came with the PIN (unlock session) or with the lock
+    off. Without it a yes keeps the action waiting for a click on Approve."""
+    yes = _YES.match(last) or (
+        draft.get("kind") == "pc" and _restates(last, draft.get("say", ""))
+    )
+    if yes:
+        if not approve_ok:
+            _DRAFTS[conv] = draft  # still waiting, same deadline
+            return NEEDS_APPROVAL
+        return _run_draft(conv, draft, "pin")
     if _NO.match(last):
-        return "Okay, I've discarded that draft."
+        return _cancelled(draft)
     return None  # anything else: the draft is dropped and the message handled normally
 
 
@@ -1552,14 +1587,14 @@ def _prefetch(conv: str, said: str, recent: str = "") -> str | None:
     return None
 
 
-def reply_stream(conv: str, messages: list[dict[str, Any]]):
+def reply_stream(conv: str, messages: list[dict[str, Any]], approve_ok: bool = False):
     """Answer the conversation, yielding text as it is generated."""
-    for item in reply_events(conv, messages):
+    for item in reply_events(conv, messages, approve_ok):
         if isinstance(item, str):
             yield item
 
 
-def reply_events(conv: str, messages: list[dict[str, Any]]):
+def reply_events(conv: str, messages: list[dict[str, Any]], approve_ok: bool = False):
     """Like reply_stream, but also yields small status dicts for the HUD orb.
 
     Text comes as str. Status comes as dicts:
@@ -1586,7 +1621,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
     if draft and time.time() - draft.get("ts", time.time()) > PENDING_SECONDS:
         draft = None
     if draft is not None:
-        done = _approved(conv, draft, last)
+        done = _approved(conv, draft, last, approve_ok)
         if done is not None:
             yield done
             return
@@ -1860,9 +1895,11 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
     )
 
 
-def reply(conv: str, messages: list[dict[str, Any]]) -> tuple[str, bool]:
+def reply(
+    conv: str, messages: list[dict[str, Any]], approve_ok: bool = False
+) -> tuple[str, bool]:
     """Answer the conversation. Returns (text, draft_pending)."""
-    text = "".join(reply_stream(conv, messages)).strip()
+    text = "".join(reply_stream(conv, messages, approve_ok)).strip()
     return text, conv in _DRAFTS
 
 
@@ -1946,26 +1983,76 @@ def ultron_apps(request: Request, day: str = "today") -> dict[str, Any]:
     return app_tracker.usage(day, 5)
 
 
-def _require_owner(request: Request) -> None:
+def _require_owner(request: Request) -> str:
     """Owner voice lock: a request reaches the assistant only with a voice pass
     (from /voice/check), a PIN unlock session, the desktop app's key, or the lock
     turned off. Anything else (typed, scripted, a stranger) gets 423 Locked: no
     tool runs and nothing is sent to a model."""
     from ultron import voice_lock
 
-    if voice_lock.allowed(request.headers) is None:
+    why = voice_lock.allowed(request.headers)
+    if why is None:
         raise HTTPException(
             status_code=423,
             detail="Locked: I only take requests from my owner. Say it, or unlock"
             " with your PIN.",
         )
+    return why
+
+
+def _approve_ok(why: str) -> bool:
+    """May a yes in this request run a held risky action? Only with the PIN."""
+    return why in ("unlocked", "lock_off")
+
+
+def _pending() -> dict[str, dict[str, Any]]:
+    """Held actions still waiting (expired ones are dropped)."""
+    now = time.time()
+    for conv, d in list(_DRAFTS.items()):
+        if now - d.get("ts", now) > PENDING_SECONDS:
+            _DRAFTS.pop(conv, None)
+    return dict(_DRAFTS)
+
+
+@ultron_router.get("/v1/ultron/approvals")
+def ultron_approvals(request: Request) -> dict[str, Any]:
+    """What is waiting for the owner's Approve click, for the window's card."""
+    _check(request)
+    now = time.time()
+    return {
+        "pending": [
+            {
+                "conversation_id": conv,
+                "say": _announce(d),
+                "expires_in": max(0, int(PENDING_SECONDS - (now - d.get("ts", now)))),
+            }
+            for conv, d in _pending().items()
+        ]
+    }
+
+
+class _ApproveBody(BaseModel):
+    approve: bool
+
+
+@ultron_router.post("/v1/ultron/approvals/{conv}")
+def ultron_approve(conv: str, body: _ApproveBody, request: Request) -> dict[str, Any]:
+    """The owner's on-screen click: Approve runs the held action, Cancel drops it.
+    JSON only, so another site can't post it (see _check)."""
+    _check(request, json_body=True)
+    draft = _pending().get(conv)
+    if draft is None:
+        raise HTTPException(status_code=404, detail="Nothing is waiting for approval.")
+    _DRAFTS.pop(conv, None)
+    text = _run_draft(conv, draft, "click") if body.approve else _cancelled(draft)
+    return {"text": text}
 
 
 @ultron_router.post("/v1/ultron/reply")
 def ultron_reply(req: _ReplyRequest, request: Request) -> dict[str, Any]:
     _check(request, json_body=True)
-    _require_owner(request)
-    text, pending = reply(req.conversation_id, req.messages)
+    why = _require_owner(request)
+    text, pending = reply(req.conversation_id, req.messages, _approve_ok(why))
     from ultron.server import assistant_tools
 
     assistant_tools.remember_said(text)
@@ -1980,7 +2067,7 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
     in so the HUD orb can show thinking effort and tool use.
     """
     _check(request, json_body=True)
-    _require_owner(request)
+    approve_ok = _approve_ok(_require_owner(request))
 
     def body():
         from ultron.server import assistant_tools
@@ -2009,7 +2096,7 @@ def ultron_reply_stream(req: _ReplyRequest, request: Request) -> StreamingRespon
                     yield event_frame({"type": "tool", "name": "look", "phase": "end"})
                 logger.info("Vision mode saw: %s", seen[:160])
                 messages = vision_mode.with_view(messages, seen)
-            for item in reply_events(req.conversation_id, messages):
+            for item in reply_events(req.conversation_id, messages, approve_ok):
                 if isinstance(item, str):
                     said += item
                     if re.search(r"[.!?।]\s*$", said):
