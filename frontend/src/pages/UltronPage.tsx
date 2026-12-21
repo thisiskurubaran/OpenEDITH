@@ -8,6 +8,7 @@ import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { isBargeIn, isPastEcho } from '../lib/echo';
 import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, isOwnerBlob, type Verdict } from '../lib/voiceCheck';
 import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
+import { WAKE_WORD, afterWake, heardWake } from '../lib/wake';
 import { Specs } from '../components/Specs';
 import { NeuralOrb } from '../lib/neuralOrb';
 import { PIN, UltronTour, VOICE } from '../components/UltronTour';
@@ -98,11 +99,11 @@ const MAX_UTTERANCE_MS = 20000;
 const IDLE_RECORDER_RESET_MS = 12000;
 const HISTORY_LIMIT = 12;
 const FRESH_KEY = 'ultron.freshFrom'; // history before this (unix s) isn't sent to the model
-const NEW_CHAT = /^\W*(ultron\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*(ultron\W+)?forget (this|our) (conversation|chat)\W*$/i;
+const NEW_CHAT = /^\W*((hey\W+)?edith\W+)?(start (a )?)?(new|fresh) (conversation|chat)\W*$|^\W*((hey\W+)?edith\W+)?forget (this|our) (conversation|chat)\W*$/i;
 const FOLLOW_UP_MS = 30000; // wake word needed again after 30 s of quiet
 // Saying just one of these while Ultron talks stops it, with no reply.
 const LEARN_VOICE = /\b(learn|train on|record|set up|remember) my voice\b/i;
-const STOP_WORDS = /^\s*(ok(ay)?\s+)?((ultron|ultron)\s+)?(stop|wait|hold on|enough|shut up|quiet|ruko|bas|chup)\b[\s.!,]*(ultron|ultron|please)?[\s.!]*$/i;
+const STOP_WORDS = /^\s*((hey|ok(ay)?)\W+)?(edith\W+)?(stop|wait|hold on|enough|shut up|quiet|ruko|bas|chup)\b[\s.!,]*(edith|please)?[\s.!]*$/i;
 const THRESHOLDS = [0.035, 0.026, 0.018, 0.012, 0.008];
 
 type Ring = { buf: Float32Array; pos: number; rate: number; stop: () => void };
@@ -1082,14 +1083,13 @@ export function UltronPage() {
       // Whisper hallucinates short filler on near-silence; ignore it.
       if (said.length < 2 || /^(thank you\.?|you\.?|bye\.?|\.+)$/i.test(said)) return ignore('sounded like noise');
       if (settingsRef.current.wakeWord) {
-        // ponytail: fuzzy list of how speech-to-text tends to mishear "Ultron".
-        const WAKE = /\b(ultron|ultrons|ultran|altron|alltron|all tron|ul tron|ultra on)\b/i;
-        // Only the first question needs the wake word; follow-ups within
-        // FOLLOW_UP_MS of Ultron finishing a reply are heard directly.
+        // "Hey Edith" (lib/wake, shared with the desktop app). Only the first question
+        // needs it; follow-ups within FOLLOW_UP_MS of a reply are heard directly.
         const awake = Date.now() < awakeRef.current;
-        if (!awake && !WAKE.test(said)) return ignore('no “Ultron” wake word — turn it off in Settings to talk freely');
+        const woke = heardWake(said);
+        if (!awake && !woke) return ignore(`no “${WAKE_WORD}” wake word — turn it off in Settings to talk freely`);
         if (!awake) orbBeat('wakeAt');
-        said = said.replace(new RegExp(`^.*?${WAKE.source}[,.!?]?\\s*`, 'i'), '') || 'Yes?';
+        if (woke) said = afterWake(said) || 'Yes?';
       }
       await respond(said);
     },
@@ -1424,7 +1424,7 @@ export function UltronPage() {
     idle: 'Standby',
     listening:
       settings.wakeWord && now.getTime() >= awakeUntil
-        ? 'Listening for “Ultron”'
+        ? `Listening for “${WAKE_WORD}”`
         : settings.wakeWord
           ? `Listening · follow-up ${Math.max(0, Math.ceil((awakeUntil - now.getTime()) / 1000))}s`
           : 'Listening',
@@ -1935,7 +1935,7 @@ export function UltronPage() {
             </label>
             <label className="jv-check">
               <input type="checkbox" checked={settings.wakeWord} onChange={(e) => update({ wakeWord: e.target.checked })} />
-              Say “Ultron” to start (follow-ups within 30 s don’t need it)
+              Say “{WAKE_WORD}” to start (follow-ups within 30 s don’t need it)
             </label>
 
             <fieldset>

@@ -18,6 +18,7 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - **New routes:** `/v1/ultron/lock` (state, PIN, unlock, on/off), `/v1/ultron/approvals` (held actions and the click).
 - **Smart-glasses core** for the voice page, and the Open Edith logo.
 - `SECURITY.md` with the security model and how to report a problem.
+- **"Hey Edith" wake word** on the desktop app and in the browser, replacing "Ultron". A greeting must come first, because plain "Edith" is often heard as "edit". Both apps use one shared list of spellings (`src/ultron/wake.py` and its copy `frontend/src/lib/wake.ts`), and a test fails if the copies drift apart.
 - **`edith` command.** The CLI is now `edith`; `ultron` still works as an alias. The installer adds `edith` and `edith-uninstall`, and Windows gets an `edith.cmd` shim.
 - Installer flag `--no-ollama` skips Ollama and the local model; `OPENJARVIS_EXTRAS` picks which features to install.
 
@@ -26,7 +27,7 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - Theme is ice blue (`#3dc5ff`) on near-black; error states stay red.
 - `/v1/ultron/voice/check` fails closed and returns a single-use voice pass; `/v1/ultron/reply` returns `423 Locked` without proof of the owner.
 - README, contributing guide, security assessment and review checklist rewritten for Open Edith.
-- **The assistant calls itself Edith.** Setup ("I'm Edith"), the HUD, settings, the tab and window title, the chat screens, the Windows desktop app and tray, Pilot mode and its own prompts now say Edith, and it answers "I am Edith" when asked who it is. Lines that tell you to *say* "Ultron" stay until the "Hey Edith" wake word ships. The Windows app finds the HUD window by either title.
+- **The assistant calls itself Edith.** Setup ("I'm Edith"), the HUD, settings, the tab and window title, the chat screens, the Windows desktop app and tray, Pilot mode and its own prompts now say Edith, and it answers "I am Edith" when asked who it is. The Windows app finds the HUD window by either title.
 - **Author credit.** Kurubaran Anandhan (<thisiskurubaran@gmail.com>) is credited as author in NOTICE, the package metadata, the README, the docs site and the launch splash. The Open Ultron and OpenJarvis credits are kept. Security and conduct reports can now also go to that email.
 
 ### Fixed
@@ -34,6 +35,7 @@ Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - The installer now installs the voice assistant (speech-to-text, voice, wake word, browser control) instead of the core only.
 - `edith gui` starts the server on the same Python it runs on when that has the server's packages, instead of building a second, smaller environment without the voice features.
 - Install commands pointed at a docs site that doesn't exist; they now use the raw GitHub address.
+- "iron throne", "old ron" and similar phrases no longer wake the assistant.
 
 ### Removed
 

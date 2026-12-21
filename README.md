@@ -24,7 +24,7 @@ Open Edith listens for a wake word, answers out loud and runs tasks on your PC: 
 
 It runs on your machine. The servers listen on `127.0.0.1` only, speech-to-text and the voiceprint stay local, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
 
-Open Edith is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The wake word is still **"Ultron"**; **"Hey Edith"** is planned.
+Open Edith is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). Say **"Hey Edith"** to wake it.
 
 ## Features
 
@@ -86,7 +86,7 @@ Open <http://localhost:5173/ultron>.
 
 Or double-click `Start Ultron.cmd`.
 
-On first start, setup asks you to read four short sentences and choose a PIN. Then say **"Ultron, what's the weather?"**
+On first start, setup asks you to read four short sentences and choose a PIN. Then say **"Hey Edith, what's the weather?"**
 
 ## Configuration
 
@@ -197,7 +197,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 - [x] Pilot mode on Windows
 - [x] Owner voice lock with PIN fallback
-- [ ] "Hey Edith" wake word and the rest of the rename
+- [x] "Hey Edith" wake word
 - [ ] Shell tool off by default; API key required
 - [ ] Desktop app and Pilot on macOS and Linux
 - [ ] One-click Windows installer

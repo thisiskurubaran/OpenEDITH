@@ -177,7 +177,7 @@ def test_boot_without_a_voiceprint_asks_for_setup_not_online(monkeypatch):
     said.clear()
     monkeypatch.setattr(voice_id, "enrolled", lambda: True)
     d.UltronApp._boot(app)
-    assert said == ["Ultron online."]
+    assert said == ["Edith online."]
 
 
 # -- the one exemption: a bare stop word stops the speech, from any voice --------
@@ -193,7 +193,7 @@ class StoppableMouth(Mouth):
 
 
 @pytest.mark.parametrize(
-    "heard", ["Stop.", " wait ", "Ultron, stop!", "shut up", "bas"]
+    "heard", ["Stop.", " wait ", "Hey Edith, stop!", "shut up", "bas"]
 )
 def test_any_voice_can_stop_the_speech(ears, monkeypatch, heard):
     monkeypatch.setattr(

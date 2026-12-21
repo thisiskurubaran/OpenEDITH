@@ -103,7 +103,7 @@ LOCAL_MODEL = os.environ.get("OMNIROUTE_LOCAL_FALLBACK", "qwen3.5:2b")
 _YES = re.compile(
     r"^\s*(yes|yeah|yep|yup|ok(ay)?|sure|send( it| now)?|go ahead|confirm(ed)?|do it|"
     # Up to two polite words, so "yes, please, Ultron" is long enough for Voice ID.
-    r"haan?|ha|ji|bhej( do|o)?|haan bhej( do)?)\b[\s.!,]*((please|sir|ultron)[\s.!,]*){0,2}$",
+    r"haan?|ha|ji|bhej( do|o)?|haan bhej( do)?)\b[\s.!,]*((please|sir|edith|ultron)[\s.!,]*){0,2}$",
     re.I,
 )
 _NO = re.compile(r"^\s*(no|nope|nah|cancel|stop|don'?t|mat|nahi|rehne do)\b", re.I)
@@ -1024,7 +1024,7 @@ _TEXT_CALL_START = re.compile(r"<(tool_call|function=)")
 # word on a GTX 1650), so plain pattern matching is the fast path. Patterns are
 # anchored to the whole sentence: anything longer or compound goes to the cloud.
 _FILLER = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?(ultron\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|ultron|sir)?\W*$",
+    r"^\W*((hey|hi|ok|okay)\W+)?((edith|ultron)\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|edith|ultron|sir)?\W*$",
     re.I,
 )
 _N = r"(\d{1,3})\s*(%|percent)?"
@@ -1192,7 +1192,7 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     ),
     (
         re.compile(
-            r"(please )?(restart|reboot|reload) (yourself|ultron)( please)?", re.I
+            r"(please )?(restart|reboot|reload) (yourself|edith|ultron)( please)?", re.I
         ),
         lambda m: _restart(),
     ),
@@ -1477,7 +1477,7 @@ _LIVE_Q = re.compile(
     re.I,
 )
 _ASK = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?((ultron|ultron)\W+)?((can|could|would|will) you\s+|please\s+)*"
+    r"^\W*((hey|hi|ok|okay)\W+)?((edith|ultron)\W+)?((can|could|would|will) you\s+|please\s+)*"
     r"((tell|show|give) me|let me know|find( out)?|check|look up|search( for| the web for)?)?\s*",
     re.I,
 )
@@ -2682,7 +2682,7 @@ if __name__ == "__main__":  # quick self-check of the confirmation rules
             "get_weather {'location': 'Ayodhya, Uttar Pradesh'}",
         ),
         (
-            "Hey Ultron, what's the temperature in Delhi right now?",
+            "Hey Edith, what's the temperature in Delhi right now?",
             "get_weather {'location': 'Delhi'}",
         ),
         (
@@ -2708,7 +2708,7 @@ if __name__ == "__main__":  # quick self-check of the confirmation rules
         "haan bhej do",
         "go ahead",
         "ok",
-        "Yes, please, Ultron.",
+        "Yes, please, Edith.",
     ):
         assert _YES.match(yes), yes
     for not_yes in (
@@ -2749,7 +2749,7 @@ if __name__ == "__main__":  # quick self-check of the confirmation rules
         f"{name} {json.dumps(args, sort_keys=True)}"
     )
     routes = {
-        "Ultron, what's the time?": "It's",
+        "Edith, what's the time?": "It's",
         "set volume to 40%": 'media_control {"action": "set_volume", "level": 40}',
         "volume down please": 'media_control {"action": "volume_down"}',
         "Next song.": 'media_control {"action": "next"}',
