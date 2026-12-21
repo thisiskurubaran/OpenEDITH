@@ -131,7 +131,7 @@ if __name__ == "__main__":
     print("ultron fx ok")
     if len(sys.argv) > 1:  # python -m ultron.ultron_voice out.wav "text"
         a, r = synth(
-            sys.argv[2] if len(sys.argv) > 2 else "I am Ultron. How can I help, sir?"
+            sys.argv[2] if len(sys.argv) > 2 else "I am Edith. How can I help, sir?"
         )
         open(sys.argv[1], "wb").write(wav_bytes(a, r))
         print("wrote", sys.argv[1])

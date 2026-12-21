@@ -2,7 +2,7 @@
 
 Notable changes to Open Edith. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron). Entries from [Open Ultron (after 1.1.0)](#open-ultron-after-110) down are Open Ultron's own history.
+Open Edith, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron). Entries from [Open Ultron (after 1.1.0)](#open-ultron-after-110) down are Open Ultron's own history.
 
 ## [Unreleased]
 
@@ -18,12 +18,20 @@ Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUl
 - **New routes:** `/v1/ultron/lock` (state, PIN, unlock, on/off), `/v1/ultron/approvals` (held actions and the click).
 - **Smart-glasses core** for the voice page, and the Open Edith logo.
 - `SECURITY.md` with the security model and how to report a problem.
+- **`edith` command.** The CLI is now `edith`; `ultron` still works as an alias. The installer adds `edith` and `edith-uninstall`, and Windows gets an `edith.cmd` shim.
+- Installer flag `--no-ollama` skips Ollama and the local model; `OPENJARVIS_EXTRAS` picks which features to install.
 
 ### Changed
 
 - Theme is ice blue (`#3dc5ff`) on near-black; error states stay red.
 - `/v1/ultron/voice/check` fails closed and returns a single-use voice pass; `/v1/ultron/reply` returns `423 Locked` without proof of the owner.
 - README, contributing guide, security assessment and review checklist rewritten for Open Edith.
+
+### Fixed
+
+- The installer now installs the voice assistant (speech-to-text, voice, wake word, browser control) instead of the core only.
+- `edith gui` starts the server on the same Python it runs on when that has the server's packages, instead of building a second, smaller environment without the voice features.
+- Install commands pointed at a docs site that doesn't exist; they now use the raw GitHub address.
 
 ### Removed
 

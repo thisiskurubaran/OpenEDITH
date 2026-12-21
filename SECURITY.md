@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately through a [GitHub security advisory](https://github.com/thisiskurubaran/OpenEDITH/security/advisories/new). Don't open a public issue.
+Please report security problems privately through a [GitHub security advisory](https://github.com/thisiskurubaran/OpenEDITH/security/advisories/new), or by email to <thisiskurubaran@gmail.com>. Don't open a public issue.
 
 Include what you found, how to reproduce it and what an attacker could do with it. You'll get an acknowledgement, and a fix or a decision, as soon as it has been looked at.
 

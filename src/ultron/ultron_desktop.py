@@ -149,12 +149,15 @@ def _is_ultron(port: int) -> bool:
         return False
 
 
+# Window titles of the HUD: "Edith", or "Ultron" from before the rename.
+HUD_TITLES = ("Edith", "Ultron")
+
+
 def _is_hud(port: int) -> bool:
     try:
-        return (
-            "<title>Ultron</title>"
-            in httpx.get(f"http://localhost:{port}/", timeout=2).text
-        )
+        page = httpx.get(f"http://localhost:{port}/", timeout=2).text
+        # "Ultron" is the HUD's title before the rename to Edith.
+        return any(f"<title>{name}</title>" in page for name in HUD_TITLES)
     except httpx.HTTPError:
         return False
 
@@ -470,7 +473,7 @@ def _persona(text: str) -> str:
 
 class Brain:
     SYSTEM = (
-        "You are Ultron, the user's personal AI assistant, created by your creator. Address the user as 'sir'. "
+        "You are Edith, the user's personal AI assistant, created by your creator. Address the user as 'sir'. "
         "Your manner is calm, confident, precise and a little dramatic, but always loyal and helpful to the user. "
         "You are speaking out loud: answer in one to three short sentences, no lists or markdown."
     )
@@ -493,7 +496,7 @@ class Brain:
             {"role": "user", "content": "Who are you, and are you made by NVIDIA?"},
             {
                 "role": "assistant",
-                "content": "I am Ultron, sir, an Artificial Intelligence created by your creator.",
+                "content": "I am Edith, sir, an Artificial Intelligence created by your creator.",
             },
             *self.history[-12:],
         ]
@@ -859,7 +862,7 @@ EDGE = next(
 
 
 def _hud_window() -> int:
-    """The open HUD app window (Edge, titled just "Ultron"), or 0."""
+    """The open HUD app window (Edge, titled just "Edith"), or 0."""
     from ctypes import wintypes
 
     user32, found = ctypes.windll.user32, []
@@ -868,7 +871,7 @@ def _hud_window() -> int:
         title, cls = ctypes.create_unicode_buffer(64), ctypes.create_unicode_buffer(64)
         user32.GetWindowTextW(hwnd, title, 64)
         user32.GetClassNameW(hwnd, cls, 64)
-        if title.value == "Ultron" and cls.value == "Chrome_WidgetWin_1":
+        if title.value in HUD_TITLES and cls.value == "Chrome_WidgetWin_1":
             found.append(hwnd)
         return True
 
@@ -1192,10 +1195,10 @@ class UltronApp:
         "starting": (110, 110, 110),
     }
     TIPS = {
-        "idle": 'Ultron: say "Ultron"',
-        "follow": "Ultron: listening for your follow-up",
-        "hearing": "Ultron: hearing you",
-        "thinking": "Ultron: thinking",
+        "idle": 'Edith: say "Ultron"',
+        "follow": "Edith: listening for your follow-up",
+        "hearing": "Edith: hearing you",
+        "thinking": "Edith: thinking",
         "speaking": "Ultron: speaking",
         "paused": "Ultron: microphone off",
         "error": "Ultron: microphone problem (see desktop.log)",
@@ -1258,7 +1261,7 @@ class UltronApp:
                     ):  # don't read out stale reminders
                         self.mouth.say(_persona(ev["text"]))
                         if self.icon is not None:
-                            self.icon.notify(ev["text"][:250], "Ultron")
+                            self.icon.notify(ev["text"][:250], "Edith")
             except Exception:
                 pass
             # the float and Pilot's pill follow quickly

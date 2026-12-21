@@ -55,7 +55,7 @@ export function UltronTour({ start, onClose }: { start: number; onClose: () => v
         <small className="jv-tour-count">Step {step + 1} of {steps.length} · {steps[step]}</small>
         {step === 0 && (
           <>
-            <h2>I'm Ultron</h2>
+            <h2>I'm Edith</h2>
             <p>Your assistant on this PC. I answer questions, run your PC, read your mail, set reminders and check on your system, all by voice.</p>
             <p>This quick setup shows you around and learns your voice, so I only take orders from you. It takes about a minute.</p>
           </>

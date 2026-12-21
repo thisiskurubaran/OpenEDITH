@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# install.sh — Ultron curl-pipe-bash installer.
+# install.sh — Open Edith curl-pipe-bash installer.
 #
 # Usage:
-#   curl -fsSL https://thisiskurubaran.github.io/OpenEDITH/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/scripts/install/install.sh | bash
 #
 # Flags (only used in tests / power users):
 #   --no-bg-orchestrator   Skip the detached background orchestrator
+#   --no-ollama            Skip installing Ollama and pulling a local model
 #   --minimal              Skip foreground model pull (no `qwen3.5:2b`)
 #   --force                Re-run all steps even if state file says done
 #   --analytics            Consent to install and runtime usage analytics
@@ -14,12 +15,15 @@
 # Environment overrides:
 #   OPENJARVIS_HOME        Install dir (default: $HOME/.openjarvis)
 #   OPENJARVIS_REPO_URL    git repo URL (default: https://github.com/thisiskurubaran/OpenEDITH.git)
+#   OPENJARVIS_EXTRAS      Optional features to install (default:
+#                          desktop,voice,ultron-desktop,browser; empty = core only)
 #   OPENJARVIS_FORCE_WSL   Set 1 to force WSL detection (testing)
 
 set -euo pipefail
 
 # ---- args ----
 SKIP_BG=0
+NO_OLLAMA=0
 MINIMAL=0
 FORCE=0
 ANALYTICS_ENABLED=0
@@ -27,6 +31,7 @@ ANALYTICS_CHOICE=""
 for arg in "$@"; do
     case "$arg" in
         --no-bg-orchestrator) SKIP_BG=1 ;;
+        --no-ollama) NO_OLLAMA=1 ;;
         --minimal) MINIMAL=1 ;;
         --force) FORCE=1 ;;
         --analytics|--no-analytics)
@@ -52,7 +57,7 @@ case "$(uname -s 2>/dev/null)" in
         cat >&2 <<'EOF'
 install.sh: native Windows (Git Bash / MSYS2 / Cygwin) is not supported.
 
-Ultron runs on Windows via WSL2. Two paths:
+Open Edith runs on Windows via WSL2 or natively. Two paths:
 
   1. WSL2 (recommended for the CLI). One-time setup in an admin PowerShell:
 
@@ -60,13 +65,13 @@ Ultron runs on Windows via WSL2. Two paths:
 
      Open the Ubuntu shell that gets installed, then re-run:
 
-       curl -fsSL https://thisiskurubaran.github.io/OpenEDITH/install.sh | bash
+       curl -fsSL https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/scripts/install/install.sh | bash
 
-  2. Desktop app — download the .exe from the Releases page:
-     https://github.com/thisiskurubaran/OpenEDITH/releases
+  2. Native desktop app (orb, tray, wake word): see the quick start in
+     https://github.com/thisiskurubaran/OpenEDITH#quick-start
 
 See the WSL2 install guide for the full walkthrough:
-  https://thisiskurubaran.github.io/OpenEDITH/getting-started/wsl2/
+  https://github.com/thisiskurubaran/OpenEDITH/blob/main/docs/getting-started/wsl2.md
 EOF
         exit 1
         ;;
@@ -77,7 +82,7 @@ if [[ "$(id -u)" -eq 0 ]]; then
     cat >&2 <<'EOF'
 install.sh: don't run as root.
 
-Ultron installs to $HOME/.openjarvis, not /usr/local. Re-run as your
+Open Edith installs to $HOME/.openjarvis, not /usr/local. Re-run as your
 regular user (without sudo).
 EOF
     exit 1
@@ -159,7 +164,7 @@ Two ways forward:
        Arch:          sudo pacman -S $tool
 
   2. Pre-authenticate sudo before piping (caches credentials for 5 min):
-       sudo -v && curl -fsSL https://thisiskurubaran.github.io/OpenEDITH/install.sh | bash
+       sudo -v && curl -fsSL https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/scripts/install/install.sh | bash
 EOF
         exit 1
     fi
@@ -278,14 +283,14 @@ choose_analytics() {
 
     cat >&3 <<'EOF'
 
-Help improve Ultron by sharing optional install and usage statistics.
+Help improve Open Edith by sharing optional install and usage statistics.
 Data includes installation and feature usage, timings, token counts, error
 categories, environment metadata, and a random installation ID.
-Recipient: the Ultron team's PostHog analytics endpoint.
-Privacy details: https://thisiskurubaran.github.io/OpenEDITH/telemetry/
-You can disable sharing later: ultron config set analytics.enabled false
+Recipient: the PostHog analytics endpoint shown below.
+Privacy details: https://github.com/thisiskurubaran/OpenEDITH/blob/main/docs/telemetry.md
+You can disable sharing later: edith config set analytics.enabled false
 (then restart the server and reload the app).
-Declining does not change Ultron functionality.
+Declining does not change how Open Edith works.
 EOF
     printf 'Analytics destination: %s\n' "$ANALYTICS_HOST" >&3
     local answer
@@ -629,12 +634,27 @@ create_venv() {
     rm -f "$err_log"
 }
 
+# Optional features installed with the app. The default is what the voice
+# assistant needs: the API server and speech-to-text (desktop), the Kokoro
+# voice (voice), the wake word, tray and Edge voices (ultron-desktop) and
+# browser control (browser). Set OPENJARVIS_EXTRAS="" for the core only.
+OPENJARVIS_EXTRAS="${OPENJARVIS_EXTRAS-desktop,voice,ultron-desktop,browser}"
+
 editable_install() {
     cd "$SRC_DIR"
-    uv pip install --python "$VENV_DIR/bin/python" -e .
+    if [[ -n "$OPENJARVIS_EXTRAS" ]]; then
+        echo "    Features: $OPENJARVIS_EXTRAS"
+        uv pip install --python "$VENV_DIR/bin/python" -e ".[$OPENJARVIS_EXTRAS]"
+    else
+        uv pip install --python "$VENV_DIR/bin/python" -e .
+    fi
 }
 
 install_ollama() {
+    if [[ "$NO_OLLAMA" -eq 1 ]]; then
+        echo "    --no-ollama set; skipping"
+        return 0
+    fi
     if command -v ollama >/dev/null 2>&1; then
         echo "    ollama already installed"
         return 0
@@ -643,6 +663,10 @@ install_ollama() {
 }
 
 start_ollama() {
+    if [[ "$NO_OLLAMA" -eq 1 ]]; then
+        echo "    --no-ollama set; skipping"
+        return 0
+    fi
     if pgrep -f "ollama serve" >/dev/null 2>&1; then
         echo "    ollama serve already running"
         wait_for_ollama || true
@@ -683,6 +707,11 @@ wait_for_ollama() {
 MODEL_PULL_OK=0
 
 pull_default_model() {
+    if [[ "$NO_OLLAMA" -eq 1 ]]; then
+        echo "    --no-ollama set; skipping model pull"
+        MODEL_PULL_OK=1  # no local model wanted → not a failure
+        return 0
+    fi
     if [[ "$MINIMAL" -eq 1 ]]; then
         echo "    --minimal set; skipping model pull"
         MODEL_PULL_OK=1  # nothing to pull → not a failure
@@ -703,6 +732,9 @@ write_config() {
 
 install_symlinks() {
     mkdir -p "$HOME/.local/bin"
+    ln -sf "$SCRIPTS_DIR/ultron-wrapper.sh" "$HOME/.local/bin/edith"
+    ln -sf "$SCRIPTS_DIR/ultron-uninstall.sh" "$HOME/.local/bin/edith-uninstall"
+    # Older names, kept as aliases.
     ln -sf "$SCRIPTS_DIR/ultron-wrapper.sh" "$HOME/.local/bin/ultron"
     ln -sf "$SCRIPTS_DIR/ultron-uninstall.sh" "$HOME/.local/bin/ultron-uninstall"
 }
@@ -722,7 +754,7 @@ ensure_path() {
     else
         rc="$HOME/.bashrc"
     fi
-    if grep -q "Ultron" "$rc" 2>/dev/null; then
+    if grep -qE "^# (Open Edith|Ultron)$" "$rc" 2>/dev/null; then
         # rc already has our PATH line from a prior install; just remind.
         PATH_MODIFIED=1
         PATH_MODIFIED_RC="$rc"
@@ -730,7 +762,7 @@ ensure_path() {
     fi
     {
         echo ''
-        echo '# Ultron'
+        echo '# Open Edith'
         echo 'export PATH="$HOME/.local/bin:$PATH"'
     } >> "$rc"
     PATH_MODIFIED=1
@@ -765,7 +797,7 @@ PYEOF
 }
 
 # ---- run ----
-echo "Ultron installer"
+echo "Open Edith installer"
 echo "  install dir: $OPENJARVIS_HOME"
 echo "  WSL2:        $WSL"
 echo
@@ -774,10 +806,10 @@ choose_analytics
 beacon "install_started"
 
 step install_uv         "Install uv"            install_uv
-step clone_repo         "Clone Ultron repo" clone_repo
+step clone_repo         "Clone Open Edith"      clone_repo
 step copy_scripts       "Copy install scripts"  copy_scripts
 step create_venv        "Create venv"           create_venv
-step editable_install   "Install Ultron"    editable_install
+step editable_install   "Install Open Edith"    editable_install
 step install_ollama     "Install Ollama"        install_ollama
 step start_ollama       "Start Ollama daemon"   start_ollama
 step pull_default_model "Pull qwen3.5:2b"       pull_default_model
@@ -808,9 +840,9 @@ echo
 #
 # `ultron` and `ultron doctor` need PATH equally, so the source/restart
 # guidance goes first when PATH was modified.
-NEXT_CMD="ultron"
+NEXT_CMD="edith gui"
 if [[ "$MODEL_PULL_OK" -ne 1 ]]; then
-    NEXT_CMD="ultron doctor"
+    NEXT_CMD="edith doctor"
 fi
 
 if [[ "$PATH_MODIFIED" -eq 1 ]]; then
@@ -832,7 +864,7 @@ fi
 
 if [[ "$MODEL_PULL_OK" -ne 1 ]]; then
     cat <<EOF
-NOTE: the qwen3.5:2b model didn't finish downloading. 'ultron doctor'
+NOTE: the qwen3.5:2b model didn't finish downloading. 'edith doctor'
 shows the retry progress; chat will work once the download completes
 in the background.
 
@@ -840,8 +872,23 @@ EOF
 fi
 
 cat <<EOF
+The voice assistant opens in your browser with 'edith gui' (needs Node.js 22+).
+EOF
+
+if [[ "$NO_OLLAMA" -eq 1 ]]; then
+    cat <<EOF
+
+No local model was installed. Before the first question, set up a model:
+  https://github.com/thisiskurubaran/OpenEDITH#configuration
+EOF
+fi
+
+if [[ "$SKIP_BG" -ne 1 ]]; then
+    cat <<EOF
+
 Background work continues silently:
   - Rust toolchain + maturin extension build
   - Bigger model downloads
-  Run 'ultron doctor' to check status anytime.
+  Run 'edith doctor' to check status anytime.
 EOF
+fi

@@ -25,6 +25,7 @@ def test_gui_custom_ports_use_project_root_and_same_origin_proxy(
 
     with (
         mock.patch.object(gui_cmd, "_frontend_dir", return_value=frontend),
+        mock.patch.object(gui_cmd, "_has_server_dependencies", return_value=False),
         mock.patch.object(gui_cmd, "_check_frontend_port") as check_port,
         mock.patch.object(gui_cmd, "_ensure_frontend_dependencies") as ensure_deps,
         mock.patch.object(
@@ -57,7 +58,7 @@ def test_gui_custom_ports_use_project_root_and_same_origin_proxy(
             "run",
             "--extra",
             "desktop",
-            "ultron",
+            "edith",
             "start",
             "--port",
             "8123",
@@ -125,3 +126,61 @@ def test_wait_for_port_stops_when_vite_exits() -> None:
     with mock.patch.object(gui_cmd.socket, "create_connection") as connect:
         assert not gui_cmd._wait_for_port(process, "127.0.0.1", 5173)
     connect.assert_not_called()
+
+
+def test_server_uses_this_python_when_it_has_the_server_packages() -> None:
+    # An install with extra features (voice, wake word) must keep them, so the
+    # server runs on the same Python instead of a fresh `uv run` environment.
+    with (
+        mock.patch.object(gui_cmd, "_has_server_dependencies", return_value=True),
+        mock.patch.object(gui_cmd.shutil, "which") as which,
+    ):
+        command = gui_cmd._server_command(8123)
+
+    assert command == [
+        gui_cmd.sys.executable,
+        "-m",
+        "ultron.cli",
+        "start",
+        "--port",
+        "8123",
+    ]
+    which.assert_not_called()
+
+
+def test_server_falls_back_to_uv_without_the_server_packages() -> None:
+    with (
+        mock.patch.object(gui_cmd, "_has_server_dependencies", return_value=False),
+        mock.patch.object(gui_cmd.shutil, "which", return_value="/bin/uv"),
+    ):
+        command = gui_cmd._server_command(8000)
+
+    assert command == [
+        "/bin/uv",
+        "run",
+        "--extra",
+        "desktop",
+        "edith",
+        "start",
+        "--port",
+        "8000",
+    ]
+
+
+def test_server_without_packages_or_uv_explains_what_to_do() -> None:
+    import click
+    import pytest
+
+    with (
+        mock.patch.object(gui_cmd, "_has_server_dependencies", return_value=False),
+        mock.patch.object(gui_cmd.shutil, "which", return_value=None),
+        pytest.raises(click.ClickException, match="uv is required"),
+    ):
+        gui_cmd._server_command(8000)
+
+
+def test_server_dependency_check_looks_for_every_module() -> None:
+    with mock.patch("importlib.util.find_spec", side_effect=lambda n: n != "uvicorn"):
+        assert gui_cmd._has_server_dependencies() is False
+    with mock.patch("importlib.util.find_spec", return_value=object()):
+        assert gui_cmd._has_server_dependencies() is True

@@ -2,7 +2,10 @@
   "name": "ultron-chat",
   "private": true,
   "version": "1.0.1",
-  "author": "Nitish",
+  "author": "Kurubaran Anandhan <thisiskurubaran@gmail.com>",
+  "contributors": [
+    "Nitish (Open Ultron)"
+  ],
   "type": "module",
   "packageManager": "npm@11.19.0",
   "engines": {

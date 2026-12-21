@@ -1,6 +1,6 @@
 # Contributing to Open Edith
 
-Thanks for helping. This guide covers setup, the checks to run and how to open a pull request.
+Thanks for helping. Open Edith is maintained by Kurubaran Anandhan ([@thisiskurubaran](https://github.com/thisiskurubaran)). This guide covers setup, the checks to run and how to open a pull request.
 
 ## Before you start
 

@@ -149,6 +149,10 @@ _KEY_ALIASES = {"control": "ctrl", "del": "delete"}
 _MODIFIERS = ("ctrl", "shift", "alt", "win")
 
 
+# The HUD window's title: "Edith", or "Ultron" from before the rename.
+_OWN_TITLES = ("Edith", "Ultron")
+
+
 def _risky_combo(combo: str) -> bool:
     """Is this a key combo that needs the user's yes? The combo is normalized
     first (aliases like 'control'/'del', modifier order, empty parts), because
@@ -365,13 +369,13 @@ def _window(app: str) -> Any:
 
 
 def _ours(hwnd: int) -> bool:
-    """Ultron's own window: the HUD (titled "Ultron"), or the orb, pill and cursor
+    """Edith's own window: the HUD (titled "Edith", or "Ultron" before the rename), or the orb, pill and cursor
     (this process)."""
     pid = w.DWORD()
     _user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     buf = ctypes.create_unicode_buffer(64)
     _user32.GetWindowTextW(hwnd, buf, 64)
-    return buf.value == "Ultron" or pid.value == _kernel32.GetCurrentProcessId()
+    return buf.value in _OWN_TITLES or pid.value == _kernel32.GetCurrentProcessId()
 
 
 def _front() -> int:
@@ -506,7 +510,7 @@ def _find_hwnd(want: str, alias: str, min_rank: int = 1) -> int | None:
             except psutil.Error:
                 exes[pid.value] = ""
         exe = exes[pid.value]
-        if buf.value == "Ultron" or _automated(pid.value):
+        if buf.value in _OWN_TITLES or _automated(pid.value):
             return True  # Ultron's own HUD window or its own browser, never "the user's Edge"
         # UWP apps (Calculator, Settings) live in an ApplicationFrameHost window
         # titled with the app's name, so the title match covers them.
