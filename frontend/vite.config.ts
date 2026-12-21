@@ -34,11 +34,11 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Ultron',
-        short_name: 'Ultron',
-        description: 'On-device AI assistant',
-        theme_color: '#161618',
-        background_color: '#161618',
+        name: 'Open EDITH',
+        short_name: 'EDITH',
+        description: 'A voice assistant that runs on your computer',
+        theme_color: '#05080b',
+        background_color: '#05080b',
         display: 'standalone',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
