@@ -1,13 +1,13 @@
 ---
 title: Installation
-description: Get Ultron running — browser app, desktop app, CLI, or Python SDK
+description: Get Open Edith running — browser app, desktop app, CLI, or Python SDK
 search:
   boost: 3
 ---
 
 # Installation
 
-Ultron runs entirely on your hardware. Choose the interface that fits your workflow.
+Open Edith runs entirely on your hardware. Choose the interface that fits your workflow.
 
 !!! tip "PC Voice Assistant & Agent-Driven Setup"
     For an official non-interactive setup path for the PC voice assistant, HUD, and local/OmniRoute inference, see [PC Voice Assistant & Agent Setup](voice-assistant.md).
@@ -80,7 +80,7 @@ Then open [http://localhost:5173](http://localhost:5173).
 
 ## Desktop App
 
-The desktop app is a native window for the Ultron chat UI. All inference and backend
+The desktop app is a native window for the Open Edith chat UI. All inference and backend
 processing happens on your local machine — the app connects to the backend you start locally.
 
 ### Setup
@@ -93,28 +93,7 @@ cd OpenEDITH
 ./scripts/quickstart.sh
 ```
 
-**Step 2.** Download and open the desktop app:
-
-| Platform | Download |
-|----------|----------|
-| macOS (Universal) | [:material-download: **Ultron.dmg**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_universal.dmg) |
-| Windows (x64) | [:material-download: **Ultron-setup.exe**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_x64-setup.exe) |
-| Windows (ARM64) | [:material-download: **Ultron-arm64-setup.exe**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_arm64-setup.exe) |
-| Linux (DEB) | [:material-download: **Ultron.deb**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_amd64.deb) |
-| Linux (RPM) | [:material-download: **Ultron.rpm**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_x86_64.rpm) |
-| Linux (AppImage) | [:material-download: **Ultron.AppImage**](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_amd64.AppImage) |
-
-The app connects to `http://localhost:8000` automatically.
-
-!!! warning "macOS: \"app is damaged\""
-    If macOS says the app is damaged, clear the Gatekeeper quarantine flag:
-    ```bash
-    xattr -cr /Applications/Ultron.app
-    ```
-    This is normal for open-source apps distributed outside the App Store.
-
-!!! tip "All releases"
-    Browse all versions on the [GitHub Releases](https://github.com/thisiskurubaran/OpenEDITH/releases) page.
+**Step 2.** Build and open the desktop app. Open Edith has no release builds yet, so build it from source as below. The app connects to `http://localhost:8000` automatically.
 
 ### Build from source
 
@@ -131,7 +110,7 @@ The built installer will be in `frontend/src-tauri/target/release/bundle/`.
 
 ## CLI
 
-The command-line interface is the fastest way to interact with Ultron
+The command-line interface is the fastest way to interact with Open Edith
 programmatically. Every feature is accessible from the terminal.
 
 ### Install
@@ -240,7 +219,7 @@ See the [Python SDK guide](../user-guide/python-sdk.md) for the full API referen
 
 ## Hardware
 
-Ultron has no special hardware requirements of its own — the CLI, server, and
+Open Edith has no special hardware requirements of its own — the CLI, server, and
 SDK run anywhere the software [Requirements](#requirements) below are met.
 `ultron init` detects your CPU, RAM, and GPU, then recommends an inference engine
 and local model for the generated config. You can choose a different engine during
@@ -320,7 +299,7 @@ Memory is the real floor. With 4 GB of RAM or less and no GPU, usable memory
 is zero or less and no local model is recommended.
 
 !!! tip "Low-memory and headless machines"
-    You do not need a local model at all. Point Ultron at a hosted API with the
+    You do not need a local model at all. Point Open Edith at a hosted API with the
     [cloud quick-path](install.md#cloud-quick-path) and the hardware tiers above
     stop applying.
 
@@ -356,7 +335,7 @@ environment and whichever inference engine you install.
 
 ## Optional Extras
 
-Ultron uses optional extras to keep the base installation lightweight.
+Open Edith uses optional extras to keep the base installation lightweight.
 
 ### Inference Backends
 
@@ -366,7 +345,7 @@ Ultron uses optional extras to keep the base installation lightweight.
 | `inference-google` | `uv sync --extra inference-google` | Google Gemini API |
 
 !!! note "Ollama, vLLM, and llama.cpp are HTTP-based"
-    These engines have no additional Python dependencies — Ultron communicates over HTTP. You still need the engine software running on your machine.
+    These engines have no additional Python dependencies — Open Edith communicates over HTTP. You still need the engine software running on your machine.
 
 ### Memory Backends
 
@@ -396,7 +375,7 @@ uv sync --extra desktop --extra memory-faiss --extra inference-cloud
 
 ## Setting Up an Inference Backend
 
-Ultron requires at least one inference backend. Choose the one that matches your hardware.
+Open Edith requires at least one inference backend. Choose the one that matches your hardware.
 
 ### Ollama (Recommended)
 

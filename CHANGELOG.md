@@ -1,12 +1,36 @@
 # Changelog
 
-All notable changes to Ultron are documented in this file.
+Notable changes to Open Edith. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-
----
+Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron). Entries from [Open Ultron (after 1.1.0)](#open-ultron-after-110) down are Open Ultron's own history.
 
 ## [Unreleased]
+
+### Added
+
+- **Owner voice lock.** Open Edith answers only its owner:
+  - Setup is required: three sentences to learn the voice, a fourth to check it, then a 6–12 digit PIN.
+  - The voice check fails closed. A stranger, a clip too short to judge, or a missing or broken model all mean no.
+  - Strangers who say the wake word get a polite refusal, at most once every 30 seconds.
+  - Typed commands and the assistant API need a PIN unlock (10 minutes). Five wrong PINs lock the PIN out for 5 minutes.
+  - Re-learning or resetting the voice and turning the lock off need the PIN.
+- **Approve card.** Risky actions (email, power, files, closing apps, risky clicks) wait for an on-screen Approve click or the PIN; a spoken "yes" alone no longer runs them.
+- **New routes:** `/v1/ultron/lock` (state, PIN, unlock, on/off), `/v1/ultron/approvals` (held actions and the click).
+- **Smart-glasses core** for the voice page, and the Open Edith logo.
+- `SECURITY.md` with the security model and how to report a problem.
+
+### Changed
+
+- Theme is ice blue (`#3dc5ff`) on near-black; error states stay red.
+- `/v1/ultron/voice/check` fails closed and returns a single-use voice pass; `/v1/ultron/reply` returns `423 Locked` without proof of the owner.
+- README, contributing guide, security assessment and review checklist rewritten for Open Edith.
+
+### Removed
+
+- Donations, the supporter-key feature and its popup.
+- Upstream release, publishing and issue-bot workflows; the desktop auto-updater endpoint.
+
+## Open Ultron (after 1.1.0)
 
 ### Added
 

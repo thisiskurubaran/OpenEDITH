@@ -1,6 +1,6 @@
 # Channels
 
-The channels module lets Ultron send and receive messages through external messaging platforms. Each platform has a dedicated channel implementation that connects directly to the platform's API -- there is no intermediate gateway.
+The channels module lets Open Edith send and receive messages through external messaging platforms. Each platform has a dedicated channel implementation that connects directly to the platform's API -- there is no intermediate gateway.
 
 !!! note "Channels are disabled by default"
     The `[channel]` config section defaults to `enabled = false`. You must set `enabled = true` and configure platform-specific credentials before channel features become active.
@@ -362,7 +362,7 @@ Your phone  ──text──▶  SendBlue  ──webhook──▶  ngrok tunnel 
 Your phone  ◀──iMessage──  SendBlue  ◀──API call──  DeepResearch agent ◀┘
 ```
 
-When someone texts the SendBlue number, SendBlue POSTs the message to your webhook. Ultron sends an immediate "Message received!" acknowledgment, runs the DeepResearch agent, and sends the response back via iMessage.
+When someone texts the SendBlue number, SendBlue POSTs the message to your webhook. Open Edith sends an immediate "Message received!" acknowledgment, runs the DeepResearch agent, and sends the response back via iMessage.
 
 ### Setup (Browser UI)
 
@@ -378,7 +378,7 @@ The easiest way is through the Agents UI:
 
 ### Tunnel Setup (Required)
 
-Since Ultron runs locally, you need a tunnel so SendBlue can reach your webhook:
+Since Open Edith runs locally, you need a tunnel so SendBlue can reach your webhook:
 
 ```bash
 # Install ngrok (one time)

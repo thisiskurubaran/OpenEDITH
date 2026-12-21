@@ -1,46 +1,67 @@
 ---
-title: Ultron
-description: Personal AI, On Personal Devices
+title: Open Edith
+description: A local-first voice assistant for your PC that answers only its owner
 search:
   boost: 2
 hide:
   - navigation
 ---
 
-# Personal AI, On Personal Devices
+# Open Edith
 
 <p class="hero-tagline">
-Ultron is a research framework for composable, on-device AI systems.
-Build personal AI that runs on your hardware. Cloud APIs are optional.
+A local-first voice assistant for your PC that answers only its owner.
 </p>
+
+Open Edith listens for a wake word, answers out loud and runs tasks on your PC. The servers listen on `127.0.0.1` only, the voiceprint stays on your machine, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
+
+It is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), built on the [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) framework. Most of these docs describe that framework, which Open Edith uses unchanged: engines, agents, tools, memory and learning.
 
 <div class="grid cards" markdown>
 
--   :material-image-multiple:{ .lg .middle } **See what people use it for**
+-   **Voice assistant**
 
     ---
 
-    A gallery of real setups — morning briefs that summarize your overnight Slack and email, a Discord companion that knows your calendar, a code reviewer that works at 30,000 feet. Outcome-first, with links to the docs that explain how to build each one.
+    Install, set up the owner voice lock and say the wake word.
 
-    [:octicons-arrow-right-24: Browse the Showcase](showcase/index.md)
+    [:octicons-arrow-right-24: Quick start](https://github.com/thisiskurubaran/OpenEDITH#quick-start)
+
+-   **Framework**
+
+    ---
+
+    Install the framework, pick an engine and run your first query.
+
+    [:octicons-arrow-right-24: Getting started](getting-started/installation.md)
+
+-   **Security**
+
+    ---
+
+    The voice lock, the PIN, risky-action approvals and how to report a problem.
+
+    [:octicons-arrow-right-24: Security policy](https://github.com/thisiskurubaran/OpenEDITH/blob/main/SECURITY.md)
 
 </div>
 
 ---
 
-## Why Ultron?
+## Get started
 
-Personal AI agents are exploding in popularity, but nearly all of them still route intelligence through cloud APIs. Your "personal" AI continues to depend on someone else's server. At the same time, our [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research showed that local language models already handle 88.7% of single-turn chat and reasoning queries, with intelligence efficiency improving 5.3× from 2023 to 2025. The models and hardware are increasingly ready. What has been missing is the software stack to make local-first personal AI practical.
+=== "Voice assistant"
 
-Ultron is that stack. It is a framework for local-first personal AI, built around three core ideas: shared primitives for building on-device agents; evaluations that treat energy, FLOPs, latency, and dollar cost as first-class constraints alongside accuracy; and a learning loop that improves models using local trace data. The goal is simple: make it possible to build personal AI agents that run locally by default, calling the cloud only when truly necessary. Ultron aims to be both a research platform and a production foundation for local AI, in the spirit of PyTorch.
+    ```bash
+    git clone https://github.com/thisiskurubaran/OpenEDITH.git
+    cd OpenEDITH
+    uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser
+    npm --prefix frontend install
+    uv run ultron gui
+    ```
 
----
+    Open <http://localhost:5173/ultron>. Setup asks you to read four short sentences and choose a PIN. See the [README](https://github.com/thisiskurubaran/OpenEDITH#quick-start) for model setup and the Windows desktop app.
 
-## Get Started
-
-=== "Browser App"
-
-    Run the full chat UI locally with one script:
+=== "Browser chat"
 
     ```bash
     git clone https://github.com/thisiskurubaran/OpenEDITH.git
@@ -48,35 +69,7 @@ Ultron is that stack. It is a framework for local-first personal AI, built aroun
     ./scripts/quickstart.sh
     ```
 
-    This installs dependencies, starts Ollama + a local model, launches the backend
-    and frontend, and opens `http://localhost:5173` in your browser.
-
-    Also see the [PC Voice Assistant & Agent Setup](getting-started/voice-assistant.md) guide for a non-interactive setup path.
-
-=== "Desktop App"
-
-    The desktop app is a native window for the Ultron UI.
-    The backend (Ollama + inference) runs on your machine — start it first, then open the app.
-
-    **Step 1.** Start the backend:
-
-    ```bash
-    git clone https://github.com/thisiskurubaran/OpenEDITH.git
-    cd OpenEDITH
-    ./scripts/quickstart.sh
-    ```
-
-    **Step 2.** Download and open the desktop app:
-
-    [Download for macOS](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_universal.dmg){ .md-button .md-button--primary }
-
-    Also available for [Windows](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_x64-setup.exe), [Linux (DEB)](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_amd64.deb), and [Linux (RPM)](https://github.com/thisiskurubaran/OpenEDITH/releases/latest/download/Ultron_x86_64.rpm). See the [Downloads](downloads.md) page for details.
-
-    The app connects to `http://localhost:8000` automatically.
-
-    !!! warning "macOS first launch"
-
-        Run `xattr -cr /Applications/Ultron.app` if the app shows as "damaged".
+    This installs dependencies, starts Ollama with a small local model, starts the backend and frontend, and opens `http://localhost:5173`.
 
 === "Python SDK"
 
@@ -88,7 +81,7 @@ Ultron is that stack. It is a framework for local-first personal AI, built aroun
     print(response)
     ```
 
-    For more control, use `ask_full()` to get usage stats, model info, and tool results:
+    For usage stats, model info and tool results, use `ask_full()`:
 
     ```python
     result = j.ask_full(
@@ -113,13 +106,15 @@ Ultron is that stack. It is a framework for local-first personal AI, built aroun
     ultron memory search "configuration options"
     ```
 
+The package, CLI and Python import are still named `ultron`, so upstream updates merge cleanly.
+
 ---
 
-## Five Primitives for Personal AI
+## Framework: five primitives
 
-Ultron is built around five composable layers. Each has a clean interface and can be swapped independently.
+The framework is built around five composable layers. Each has a clean interface and can be swapped independently.
 
-1. **Intelligence** — Pick a model, or let Ultron pick one for your hardware. Manages the full catalog of local models across providers.
+1. **Intelligence** — Pick a model, or let the framework pick one for your hardware. Manages the full catalog of local models across providers.
 2. **Engine** — The inference runtime: [Ollama](https://ollama.com), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [llama.cpp](https://github.com/ggerganov/llama.cpp), cloud APIs, and more. Auto-detects your hardware and recommends the best fit.
 3. **Agents** — Multi-step reasoning with tool use. Eight built-in agent types from simple chat to orchestrated workflows.
 4. **Tools & Memory** — Web search, calculator, file I/O, code interpreter, retrieval, persistent local state, and any external MCP server.
@@ -179,7 +174,7 @@ Ultron is built around five composable layers. Each has a clean interface and ca
 
     ---
 
-    Install Ultron, configure your first engine, and run your first query.
+    Install the framework, configure your first engine, and run your first query.
 
 -   **[User Guide](user-guide/cli.md)**
 
@@ -213,9 +208,9 @@ Ultron is built around five composable layers. Each has a clean interface and ca
 
 </div>
 
-## Research
+## Research and credits
 
-OpenJarvis is part of [Intelligence Per Watt](https://www.intelligence-per-watt.ai/), a research initiative studying the efficiency of on-device AI systems. Developed at [Hazy Research](https://hazyresearch.stanford.edu/) and the [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/) at [Stanford SAIL](https://ai.stanford.edu/).
+The OpenJarvis framework is part of [Intelligence Per Watt](https://www.intelligence-per-watt.ai/), a research initiative studying the efficiency of on-device AI systems. Developed at [Hazy Research](https://hazyresearch.stanford.edu/) and the [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/) at [Stanford SAIL](https://ai.stanford.edu/).
 
 Read the [blog post](https://openjarvis.stanford.edu/) for the full research motivation, architecture details, and experimental results.
 
@@ -233,7 +228,9 @@ Read the [blog post](https://openjarvis.stanford.edu/) for the full research mot
 }
 ```
 
-## Sponsors
+## OpenJarvis sponsors
+
+The OpenJarvis framework is supported by:
 
 <p>
   <a href="https://www.laude.org/">Laude Institute</a> &bull;

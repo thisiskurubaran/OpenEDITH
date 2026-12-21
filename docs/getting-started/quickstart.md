@@ -1,6 +1,6 @@
 ---
 title: Quick Start
-description: Get up and running with Ultron in minutes
+description: Get up and running with Open Edith in minutes
 search:
   boost: 3
 ---
@@ -14,7 +14,7 @@ search:
 
 ## What You Can Build
 
-Ultron is a modular AI assistant framework. Here's what developers build with it:
+Open Edith is a modular AI assistant framework. Here's what developers build with it:
 
 === "Chat with Any Model"
 
@@ -117,14 +117,14 @@ Or generate a config with digest included:
 ultron init --digest
 ```
 
-This guide walks through the core workflows of Ultron: the browser app, CLI, Python SDK, agents with tools, memory, benchmarks, and the API server.
+This guide walks through the core workflows of Open Edith: the browser app, CLI, Python SDK, agents with tools, memory, benchmarks, and the API server.
 
 !!! info "Prerequisites"
-    Make sure you have [installed Ultron](installation.md) and have at least one inference backend running (e.g., `ollama serve`).
+    Make sure you have [installed Open Edith](installation.md) and have at least one inference backend running (e.g., `ollama serve`).
 
 ## Browser App
 
-The quickest way to experience Ultron is the full chat UI running in your browser:
+The quickest way to experience Open Edith is the full chat UI running in your browser:
 
 ```bash
 git clone https://github.com/thisiskurubaran/OpenEDITH.git
@@ -174,7 +174,7 @@ search backend it is configured with. Keys:
 [firecrawl.dev](https://www.firecrawl.dev/app/api-keys?utm_source=openjarvis&utm_medium=integration).
 
 The script does not automatically source `.env` files. Run `source .env`
-first if that is where you keep the key. Stop any existing Ultron server
+first if that is where you keep the key. Stop any existing Open Edith server
 before restarting so it inherits the updated environment.
 
 To stop all services, press ++ctrl+c++ in the terminal.
@@ -214,13 +214,13 @@ See [Configuration](configuration.md) for the full config reference.
 
 ### Via CLI
 
-The simplest way to interact with Ultron is the `ask` command:
+The simplest way to interact with Open Edith is the `ask` command:
 
 ```bash
 ultron ask "What is the capital of France?"
 ```
 
-Ultron will auto-detect a running engine, select a model using the configured router policy, and return the response.
+Open Edith will auto-detect a running engine, select a model using the configured router policy, and return the response.
 
 #### CLI Options
 
@@ -332,7 +332,7 @@ The memory system lets you index documents and inject relevant context into quer
 
 ### Index Documents
 
-Index a file or directory. Ultron chunks the content and stores it in the configured memory backend (SQLite/FTS5 by default).
+Index a file or directory. Open Edith chunks the content and stores it in the configured memory backend (SQLite/FTS5 by default).
 
 === "CLI"
 
@@ -391,7 +391,7 @@ Query the memory store to find relevant chunks:
 
 ### Automatic Context Injection
 
-When you have indexed documents, Ultron automatically injects relevant context into your queries. The memory system searches for chunks matching your query and prepends them as system context before sending to the model.
+When you have indexed documents, Open Edith automatically injects relevant context into your queries. The memory system searches for chunks matching your query and prepends them as system context before sending to the model.
 
 To disable this behavior:
 
@@ -493,7 +493,7 @@ throughput (10 samples, 0 errors)
 
 ## Starting the API Server
 
-Ultron provides an OpenAI-compatible API server for integration with existing tools and frontends.
+Open Edith provides an OpenAI-compatible API server for integration with existing tools and frontends.
 
 !!! note "Requires the `server` extra"
     ```bash
@@ -548,7 +548,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 ## Telemetry
 
-Ultron records telemetry for every inference call (timing, tokens, cost). View aggregated statistics:
+Open Edith records telemetry for every inference call (timing, tokens, cost). View aggregated statistics:
 
 ```bash
 ultron telemetry stats

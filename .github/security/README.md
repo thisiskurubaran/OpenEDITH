@@ -1,5 +1,7 @@
 # Dependency security checks
 
+> **Status:** GitHub Actions are switched off on this fork, so none of these checks run right now. This page describes how they work once Actions are switched back on.
+
 Core CI calls `security-sast.yml` before lint. Lint runs even when the security
 job fails or is cancelled, and explicitly rejects every result except success.
 This keeps a failed audit from becoming a skipped lint check. Repository rules

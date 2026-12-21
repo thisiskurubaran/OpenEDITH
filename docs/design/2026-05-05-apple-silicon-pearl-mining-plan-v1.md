@@ -1508,7 +1508,7 @@ plugin. v3 may add a native Metal kernel. **Neither is shipped today.**
 ## Install
 
 ```bash
-# from your Ultron repo
+# from your Open Edith repo
 uv sync --extra mining-pearl-cpu
 ```
 

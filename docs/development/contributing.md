@@ -1,7 +1,7 @@
 # Contributing Guide
 
 This guide covers how to set up a development environment, run tests, and
-contribute code to Ultron.
+contribute code to Open Edith.
 
 ---
 
@@ -54,7 +54,7 @@ uv run ultron --help      # Show all subcommands
 
 ## Running Tests
 
-Ultron uses [pytest](https://docs.pytest.org/) with approximately 1,000+
+Open Edith uses [pytest](https://docs.pytest.org/) with approximately 1,000+
 tests organized by module.
 
 ### Full Test Suite
@@ -125,7 +125,7 @@ uv run pytest tests/ -m "not cloud" -v   # Skip cloud tests
 
 ## Linting
 
-Ultron uses [Ruff](https://docs.astral.sh/ruff/) for linting, configured
+Open Edith uses [Ruff](https://docs.astral.sh/ruff/) for linting, configured
 in `pyproject.toml`:
 
 ```bash

@@ -1,43 +1,32 @@
-# Ultron PR Review Instructions
+# Pull request review checklist
 
-You are reviewing pull requests for Ultron, a local-first personal AI agent framework built with Python, Rust (PyO3), and TypeScript.
+For reviewers of Open Edith pull requests, people or AI. Open Edith is a local-first voice assistant built on the OpenJarvis framework: Python (FastAPI), Rust (PyO3) and TypeScript (React).
 
-## Review Checklist
+## Check
 
-Evaluate every PR against these criteria:
+1. **Relevance.** The pull request does something useful: a fix, a feature, docs, tests or performance. Flag empty, generated-without-substance or off-topic changes.
+2. **Completeness.** The code does what the title and description claim, fully, not stubbed.
+3. **Correctness.** Logic errors and edge cases, especially:
+   - PyO3 boundaries: type conversions, error propagation, the GIL.
+   - Async code: missing `await`, unclosed resources, blocking calls in async paths.
+   - Registry pattern: new engines, tools, agents and channels register in `src/ultron/core/registry.py`.
+   - Events: new lifecycle events go through `EventBus` in `src/ultron/core/events.py`.
+4. **Tests.** New code paths have tests in `tests/`, mirroring `src/`. Security code has tests for the refusal paths.
+5. **Security.**
+   - No secrets, personal data or new tracking.
+   - Input is validated at boundaries (user input, external APIs).
+   - Nothing weakens the owner voice lock (`voice_id.py`, `voice_lock.py`), the route guards (`_check`, `_require_owner`), approvals for risky actions, or the `127.0.0.1`-only default.
+   - Anything that can't decide must fail closed.
 
-### 1. Relevance
-Is this PR doing something useful? Valid contributions include: bug fixes, new features, feature expansions, documentation improvements, test coverage, and performance improvements. Flag PRs that appear to be empty, auto-generated without substance, or unrelated to the project.
+## Don't comment on
 
-### 2. Completeness
-Does the code actually implement what the PR title and description claim? If the PR says "fix X", verify X is actually fixed. If it says "add Y", verify Y is fully added and functional — not partially implemented or stubbed out.
+- Formatting or style (Ruff handles it).
+- Code outside the diff.
+- Naming preferences.
+- Missing docstrings on code the pull request didn't touch.
 
-### 3. Correctness
-Check for logic errors, edge cases, and off-by-one errors. Pay particular attention to:
-- **Rust-Python bridge (PyO3) boundaries** — type conversions, error propagation, GIL handling
-- **Async/await patterns** — missing awaits, unclosed resources, blocking calls in async contexts
-- **Registry pattern compliance** — new components (engines, tools, agents, channels) must register via `ToolRegistry`, `EngineRegistry`, `AgentRegistry`, `ChannelRegistry`, etc. in `src/ultron/core/registry.py`
-- **Mining provider compliance** — new mining providers must register via `MinerRegistry` and expose an idempotent `ensure_registered()` for the autouse-clear test convention
-- **Event bus integration** — new lifecycle events should use `EventBus` from `src/ultron/core/events.py`
+## Output
 
-### 4. Testing
-Does the PR include tests for new code paths? Are existing tests expected to still pass? New tools, engines, agents, and channels should have corresponding test files in `tests/` mirroring the `src/` structure.
-
-### 5. Security
-Check for: hardcoded API keys or secrets, missing input validation at system boundaries (user input, external APIs), and anything that compromises local-first data isolation.
-
-## Do NOT Comment On
-
-- Formatting or style — Ruff handles this automatically in CI
-- Code in unchanged files outside the PR diff
-- Subjective naming preferences
-- Adding docstrings or comments to code the PR did not modify
-
-## Output Format
-
-- Post **inline comments** on specific lines for actionable issues
-- Post a **summary comment** containing: what the PR does, whether it achieves its stated goal, and any blocking concerns
-- Use severity levels:
-  - `blocking` — must fix before merge
-  - `suggestion` — consider fixing
-  - `nit` — take it or leave it
+- Inline comments on the lines that need action.
+- One summary: what the pull request does, whether it achieves it, and anything blocking.
+- Severity on each comment: `blocking` (fix before merge), `suggestion` (consider it) or `nit` (optional).

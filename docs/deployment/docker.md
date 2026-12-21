@@ -1,6 +1,6 @@
 # Docker Deployment
 
-Ultron provides Docker images for both CPU-only and GPU-accelerated deployments, along with a Docker Compose configuration that bundles the API server with an Ollama inference backend.
+Open Edith provides Docker images for both CPU-only and GPU-accelerated deployments, along with a Docker Compose configuration that bundles the API server with an Ollama inference backend.
 
 ## Quick Start
 
@@ -29,7 +29,7 @@ This brings up two services:
 
 | Service  | Port  | Description                        |
 |----------|-------|------------------------------------|
-| `ultron` | 8000  | Ultron API server              |
+| `ultron` | 8000  | Open Edith API server              |
 | `ollama` | 11434 | Ollama inference engine            |
 
 Verify the server is running:
@@ -173,7 +173,7 @@ docker run -d --gpus all -p 8000:8000 openjarvis:gpu
 
 ## Docker Compose Configuration
 
-The `docker-compose.yml` defines a complete deployment with the Ultron API server and an Ollama backend:
+The `docker-compose.yml` defines a complete deployment with the Open Edith API server and an Ollama backend:
 
 ```yaml
 version: "3.9"
@@ -247,7 +247,7 @@ services:
 
 ### Persisting Data
 
-To persist telemetry data, memory databases, and trace records across container restarts, mount the entire Ultron data directory:
+To persist telemetry data, memory databases, and trace records across container restarts, mount the entire Open Edith data directory:
 
 ```yaml
 services:
