@@ -23,6 +23,7 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 - **`EDITH_` settings.** Every `ULTRON_` environment variable can now be set with an `EDITH_` name (for example `EDITH_PROVIDER=nvidia`), in the shell or in `cloud-keys.env`. The old names still work, and the `EDITH_` one wins when both are set.
 - **Avatar look.** EDITH's look is now Glasses or Avatar: the same smart glasses on a line-drawn head and shoulders, with a mouth line that moves as EDITH speaks. It replaces the red 3D hologram, and "switch to avatar" or "back to the glasses" changes it by voice.
 - The EDITH glasses logo replaces the sparkle icon on the chat, setup and Get Started screens.
+- The browser tab icon, the phone home-screen icon and the installed web app icons are now the EDITH glasses, and the installed web app is named EDITH. `scripts/make_icons.py` redraws them.
 - EDITH is written in capitals everywhere it is shown: the web app, tab title, tray, installer, README and docs. Spoken lines and the model's own instructions still say "Edith", so voices say it as a name.
 - **`edith` command.** The CLI is now `edith`; `ultron` still works as an alias. The installer adds `edith` and `edith-uninstall`, and Windows gets an `edith.cmd` shim.
 - Installer flag `--no-ollama` skips Ollama and the local model; `OPENJARVIS_EXTRAS` picks which features to install.
