@@ -189,6 +189,16 @@ fn desktop_uv_sync_args() -> Vec<&'static str> {
     DESKTOP_UV_SYNC_COMMAND.split_whitespace().skip(1).collect()
 }
 
+/// The source a keys-file provider stands for: a confirmed, non-Ollama one.
+/// Never written to inference.json.
+fn keys_file_config() -> InferenceConfig {
+    InferenceConfig {
+        kind: SourceKind::Custom,
+        confirmed: true,
+        ..Default::default()
+    }
+}
+
 /// The serve plan when the keys file names a provider: no Ollama, no download,
 /// and no engine or model flags, so the server picks them from the keys file.
 fn keys_file_plan() -> BootPlan {
@@ -1120,11 +1130,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
     // install must persist an explicit source choice before this function can
     // launch Ollama, contact a custom endpoint, or download a model.
     let configured = if keys_provider.is_some() {
-        Some(InferenceConfig {
-            kind: SourceKind::Custom,
-            confirmed: true,
-            ..Default::default()
-        })
+        Some(keys_file_config())
     } else {
         read_configured_inference_config()
     };
@@ -1838,7 +1844,7 @@ async fn start_backend(
     backend: tauri::State<'_, SharedBackend>,
     status: tauri::State<'_, SharedStatus>,
 ) -> Result<(), String> {
-    if read_configured_inference_config().is_none() {
+    if keys_file_provider().is_none() && read_configured_inference_config().is_none() {
         *status.lock().await = SetupStatus::default();
         return Err("Choose an inference source before starting EDITH.".into());
     }
@@ -2380,36 +2386,31 @@ fn read_legacy_cloud_keys() -> Vec<(String, String)> {
     keys
 }
 
+/// Copy keys from cloud-keys.env into secure desktop storage. The file is
+/// left in place: it is the EDITH keys file, which the server, `edith gui` and
+/// the voice assistant read directly. Skipped when it names a provider, since
+/// the app then reads nothing from the keychain.
 fn migrate_legacy_cloud_keys() {
-    let path = legacy_cloud_keys_path();
-    if !path.exists() {
+    if keys_file_provider().is_some() || !legacy_cloud_keys_path().exists() {
         return;
     }
-
-    let legacy_keys = read_legacy_cloud_keys();
-    if legacy_keys.is_empty() {
-        let _ = std::fs::remove_file(&path);
-        return;
-    }
-
-    let mut migrated_all = true;
-    for (key, value) in legacy_keys {
-        if value.is_empty() {
-            continue;
+    for (key, value) in read_legacy_cloud_keys() {
+        if !value.is_empty() {
+            let _ = secure_store_set(&key, &value);
         }
-        if secure_store_set(&key, &value).is_err() {
-            migrated_all = false;
-        }
-    }
-
-    if migrated_all {
-        let _ = std::fs::remove_file(path);
     }
 }
 
 /// Read cloud keys from secure desktop storage and return key=value pairs.
+///
+/// With a provider in the EDITH keys file, the server reads that file itself,
+/// so the keychain is not touched (each unsigned rebuild of the app would
+/// otherwise stop at a keychain prompt). The keys file is never moved into the
+/// keychain or deleted: `edith gui` and the voice assistant read it too.
 fn read_cloud_keys() -> Vec<(String, String)> {
-    migrate_legacy_cloud_keys();
+    if keys_file_provider().is_some() {
+        return Vec::new();
+    }
     managed_cloud_key_names()
         .into_iter()
         .filter_map(|key| match secure_store_get(&key) {
@@ -2512,10 +2513,21 @@ async fn save_cloud_key(
 #[tauri::command]
 async fn get_cloud_key_status() -> Result<serde_json::Value, String> {
     migrate_legacy_cloud_keys();
+    // In keys-file mode, report what the file holds instead of the keychain.
+    let in_file: Option<Vec<String>> = keys_file_provider().map(|_| {
+        read_legacy_cloud_keys()
+            .into_iter()
+            .filter(|(_, value)| !value.is_empty())
+            .map(|(key, _)| key)
+            .collect()
+    });
     let status: Vec<serde_json::Value> = managed_cloud_key_names()
         .into_iter()
         .map(|key| {
-            let set = matches!(secure_store_get(&key), Ok(Some(value)) if !value.is_empty());
+            let set = match &in_file {
+                Some(names) => names.contains(&key),
+                None => matches!(secure_store_get(&key), Ok(Some(value)) if !value.is_empty()),
+            };
             serde_json::json!({ "key": key, "set": set })
         })
         .collect();
@@ -3401,7 +3413,10 @@ async fn hide_overlay() -> Result<(), String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let backend: SharedBackend = Arc::new(Mutex::new(BackendManager::default()));
+    // A provider in the keys file counts as a confirmed source, so the app
+    // starts the server on launch like `edith gui` does.
     let configured_at_launch = match read_configured_inference_config() {
+        _ if keys_file_provider().is_some() => Some(keys_file_config()),
         Some(cfg) if cfg.confirmed => {
             // A confirmed source never consumes a staging slot. Clear any
             // remnant from a prior interrupted config write.
@@ -3595,6 +3610,13 @@ mod tests {
     }
 
     #[test]
+    fn keys_file_counts_as_a_confirmed_source() {
+        let cfg = keys_file_config();
+        assert!(cfg.confirmed, "launch only auto-starts confirmed sources");
+        assert_eq!(cfg.kind, SourceKind::Custom);
+    }
+
+    #[test]
     fn keys_file_plan_never_starts_ollama() {
         let plan = keys_file_plan();
         assert!(!plan.launch_ollama);
@@ -3615,7 +3637,7 @@ mod tests {
         InferenceConfig, InferenceCredentialStore, PendingInferenceRollback, SetupStatus,
         SourceKind, DESKTOP_UV_SYNC_COMMAND, PENDING_INFERENCE_API_KEY,
     };
-    use super::{desktop_uv_sync_args, keys_file_plan, provider_from_keys};
+    use super::{desktop_uv_sync_args, keys_file_config, keys_file_plan, provider_from_keys};
     use std::collections::HashMap;
     use std::path::Path;
     use std::sync::Mutex as StdMutex;

@@ -40,6 +40,9 @@ Open EDITH, by Kurubaran Anandhan, is a fork of [Open Ultron](https://github.com
 
 ### Fixed
 
+- The EDITH Mac app now starts its server on launch when the keys file names a provider. Before, it only did that for a source saved on its own setup screen, so a normal launch from Applications sat idle with a blank window.
+- The desktop app no longer moves `cloud-keys.env` into the macOS keychain or deletes it, and in keys-file mode it does not read the keychain at all. The EDITH server, `edith gui` and the voice assistant read that file, and each rebuild of the unsigned app stopped at a keychain prompt.
+
 - EDITH no longer calls itself Ultron in chat. The default chat prompt, the deep research prompt, the default persona file and the WhatsApp assistant name now say EDITH.
 
 - The desktop app no longer removes the voice, wake word, tray and browser packages when it updates the Python environment. Its `uv sync` now runs with `--inexact`, so it never removes packages, and lists the same extras the installer adds.
