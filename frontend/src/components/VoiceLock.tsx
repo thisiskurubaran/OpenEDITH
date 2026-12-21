@@ -1,0 +1,114 @@
+import { useState } from 'react';
+import { PIN_RE, lockNow, setLockOn, setPin, unlock, unlockedMinutes, type LockState } from '../lib/voiceLock';
+
+/** A masked, digits-only PIN box. */
+export function PinField({ label, value, onChange, autoFocus }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }) {
+  return (
+    <label className="jv-pin-label">
+      {label}
+      <input
+        className="jv-pin"
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={12}
+        value={value}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
+      />
+    </label>
+  );
+}
+
+/** Setup step: choose the PIN (or change it, once one is set). */
+export function PinSetup({ lock, onSaved }: { lock: LockState | null; onSaved: () => void }) {
+  const isSet = !!lock?.pin_set;
+  const [old, setOld] = useState('');
+  const [pin, setPinValue] = useState('');
+  const [again, setAgain] = useState('');
+  const [status, setStatus] = useState('');
+  const ok = PIN_RE.test(pin) && pin === again && (!isSet || PIN_RE.test(old));
+  const save = async () => {
+    const err = await setPin(pin, isSet ? old : undefined);
+    setStatus(err ?? (isSet ? 'PIN changed.' : 'PIN saved.'));
+    if (!err) {
+      setOld('');
+      setPinValue('');
+      setAgain('');
+      onSaved();
+    }
+  };
+  return (
+    <>
+      <h2>Your PIN</h2>
+      <p>
+        {isSet
+          ? 'Your PIN is set. You can change it here.'
+          : 'Choose a PIN of 6 to 12 digits. Use it when I don’t recognise your voice, for typed commands, and to change or turn off the voice lock.'}
+      </p>
+      <div className="jv-pin-form">
+        {isSet && <PinField label="Current PIN" value={old} onChange={setOld} />}
+        <PinField label={isSet ? 'New PIN' : 'PIN'} value={pin} onChange={setPinValue} autoFocus={!isSet} />
+        <PinField label="Type it again" value={again} onChange={setAgain} />
+        {again && pin !== again && <small className="jv-pin-bad">The two PINs don’t match.</small>}
+        <button className="jv-reset jv-go" onClick={() => void save()} disabled={!ok}>
+          {isSet ? 'Change PIN' : 'Save PIN'}
+        </button>
+      </div>
+      <p className="jv-voice-status" role="status">{status}</p>
+    </>
+  );
+}
+
+/** Settings: unlock with the PIN, lock again, and turn the voice lock on or off. */
+export function VoiceLockSettings({ lock, onChange, onSetup }: { lock: LockState | null; onChange: () => void; onSetup: () => void }) {
+  const [pin, setPinValue] = useState('');
+  const [status, setStatus] = useState('');
+  const [mins, setMins] = useState(unlockedMinutes);
+  if (!lock) return <p className="jv-hint">Can’t reach the server to read the voice lock.</p>;
+  const run = async (fn: () => Promise<string | null>, done: string) => {
+    const err = await fn();
+    setStatus(err ?? done);
+    setPinValue('');
+    setMins(unlockedMinutes());
+    onChange();
+  };
+  return (
+    <>
+      <p className="jv-hint">
+        {lock.on
+          ? `On: I only answer your voice${mins ? `. Unlocked with your PIN for ${mins} more min.` : '.'}`
+          : 'Off: I answer any voice. Turn it back on any time.'}
+      </p>
+      {lock.pin_set ? (
+        <>
+          <PinField label="PIN" value={pin} onChange={setPinValue} />
+          <div className="jv-voice-actions">
+            {lock.on && !mins && (
+              <button className="jv-reset" disabled={!PIN_RE.test(pin)} onClick={() => void run(() => unlock(pin), 'Unlocked for 10 minutes.')}>
+                Unlock with PIN
+              </button>
+            )}
+            {lock.on && mins > 0 && (
+              <button className="jv-reset" onClick={() => void run(async () => (await lockNow(), null), 'Locked.')}>
+                Lock now
+              </button>
+            )}
+            {lock.on ? (
+              <button className="jv-reset" disabled={!PIN_RE.test(pin)} onClick={() => void run(() => setLockOn(false, pin), 'Voice lock is off.')}>
+                Turn voice lock off
+              </button>
+            ) : (
+              <button className="jv-reset jv-go" onClick={() => void run(() => setLockOn(true), 'Voice lock is on.')}>
+                Turn voice lock on
+              </button>
+            )}
+          </div>
+        </>
+      ) : (
+        <button className="jv-reset jv-go" onClick={onSetup}>Set up the voice lock</button>
+      )}
+      <p className="jv-voice-status" role="status">{status}</p>
+    </>
+  );
+}

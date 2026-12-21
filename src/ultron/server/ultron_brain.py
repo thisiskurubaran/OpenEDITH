@@ -2155,7 +2155,11 @@ def ultron_voice(request: Request) -> dict[str, Any]:
     _check(request)
     from ultron import voice_id
 
-    return {"enrolled": voice_id.PRINT.exists(), "lines": voice_id.LINES}
+    return {
+        "enrolled": voice_id.PRINT.exists(),
+        "lines": voice_id.LINES,
+        "verify_line": voice_id.VERIFY_LINE,
+    }
 
 
 def _require_pin(request: Request) -> None:
@@ -2177,7 +2181,8 @@ def _require_pin(request: Request) -> None:
 
 @ultron_router.post("/v1/ultron/voice")
 async def ultron_voice_learn(request: Request) -> dict[str, Any]:
-    """Learn the owner's voice from the recorded lines (multipart, one file each).
+    """Learn the owner's voice from the recorded lines (multipart, one file each)
+    plus the check line (field ``verify``): saved only if the check line matches.
     Re-learning it, once a voice is learned, needs the PIN."""
     _check(request)
     from ultron import voice_id as _vid
@@ -2192,21 +2197,39 @@ async def ultron_voice_learn(request: Request) -> dict[str, Any]:
     from ultron import voice_id
 
     form = await request.form()
-    files = [f for f in form.values() if hasattr(f, "read")][:5]
-    clips = []
-    for f in files:
+
+    async def decode(f):
         data = await f.read()
         if len(data) > 5_000_000:
             raise HTTPException(status_code=413, detail="Recording too long")
-        clips.append(await asyncio.to_thread(decode_audio, io.BytesIO(data)))
+        return await asyncio.to_thread(decode_audio, io.BytesIO(data))
+
+    check = form.get("verify")
+    files = [f for k, f in form.items() if k != "verify" and hasattr(f, "read")][:5]
+    clips = [await decode(f) for f in files]
     short = sum(len(c) < voice_id.SR * 1.5 for c in clips)
-    if len(clips) < 3 or short:
+    if len(clips) < len(voice_id.LINES) or short or not hasattr(check, "read"):
         raise HTTPException(
-            status_code=400, detail="Need 3 recordings of at least 1.5 seconds"
+            status_code=400,
+            detail=f"Need {len(voice_id.LINES)} recordings of at least 1.5 seconds,"
+            " plus the check line",
         )
+    verify_clip = await decode(check)
     if not await asyncio.to_thread(voice_id.ensure_model):
         raise HTTPException(status_code=503, detail="Voice model unavailable")
-    await asyncio.to_thread(voice_id.enroll, clips)
+    got = await asyncio.to_thread(voice_id.enroll_verified, clips, verify_clip)
+    if not got.saved:
+        detail = {
+            "no_match": "The check line didn't sound like the other recordings."
+            " Record them again in a quiet room.",
+            "too_short": "A recording was too short or too quiet. Record it again.",
+            "no_model": "Voice model unavailable",
+            "error": "Couldn't learn the voice. Try again.",
+        }[got.reason]
+        raise HTTPException(
+            status_code=503 if got.reason in ("no_model", "error") else 400,
+            detail=detail,
+        )
     return {"enrolled": True}
 
 

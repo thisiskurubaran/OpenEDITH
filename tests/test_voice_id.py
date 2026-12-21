@@ -35,15 +35,21 @@ def test_voice_routes_and_forget_command(tmp_path, monkeypatch):
 
     monkeypatch.setattr(voice_id, "PRINT", tmp_path / "owner.npy")
     monkeypatch.setattr(voice_id, "ensure_model", lambda: True)
-    monkeypatch.setattr(
-        voice_id, "enroll", lambda clips: np.save(voice_id.PRINT, [1.0])
-    )
+    seen = []
+
+    def fake_enroll(clips, verify_clip):
+        seen.append((len(clips), len(verify_clip)))
+        np.save(voice_id.PRINT, [1.0])
+        return voice_id.Enrollment(True, "saved", 0.9)
+
+    monkeypatch.setattr(voice_id, "enroll_verified", fake_enroll)
     app = FastAPI()
     app.include_router(ultron_brain.ultron_router)
     c = TestClient(app, base_url="http://127.0.0.1")
     assert c.get("/v1/ultron/voice").json() == {
         "enrolled": False,
         "lines": voice_id.LINES,
+        "verify_line": voice_id.VERIFY_LINE,
     }
 
     def wav(secs):
@@ -56,7 +62,11 @@ def test_voice_routes_and_forget_command(tmp_path, monkeypatch):
     short = {f"clip{i}": (f"{i}.wav", wav(0.5)) for i in range(3)}
     assert c.post("/v1/ultron/voice", files=short).status_code == 400
     good = {f"clip{i}": (f"{i}.wav", wav(2)) for i in range(3)}
+    # The check line is required: three lines alone are not saved.
+    assert c.post("/v1/ultron/voice", files=good).status_code == 400
+    good["verify"] = ("v.wav", wav(2))
     assert c.post("/v1/ultron/voice", files=good).json() == {"enrolled": True}
+    assert seen == [(3, 32000)]
     assert (
         c.post(
             "/v1/ultron/voice", files=good, headers={"Origin": "http://evil.com"}
