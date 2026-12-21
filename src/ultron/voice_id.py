@@ -234,7 +234,14 @@ def score(audio: np.ndarray) -> float | None:
     return float(embed(audio) @ _owner())
 
 
-Reason = Literal["owner", "stranger", "not_enrolled", "no_model", "too_short", "error"]
+Reason = Literal[
+    "owner", "lock_off", "stranger", "not_enrolled", "no_model", "too_short", "error"
+]
+
+
+def lock_off_file():
+    """Present when the owner turned the lock off with the PIN (see voice_lock)."""
+    return DIR / "lock-off"
 
 
 @dataclass(frozen=True)
@@ -249,8 +256,11 @@ class Verdict:
 def check(audio: np.ndarray) -> Verdict:
     """Owner voice lock: is this clearly the owner speaking? Fails closed: anything
     that can't be judged (no voiceprint yet, model missing or broken, a clip too
-    short to score) is refused, with the reason."""
+    short to score) is refused, with the reason. With the lock turned off (PIN
+    only, see voice_lock) every voice is heard."""
     try:
+        if lock_off_file().exists():
+            return Verdict(True, "lock_off")
         if _owner() is None:
             return Verdict(False, "not_enrolled")
         if not MODEL.exists():

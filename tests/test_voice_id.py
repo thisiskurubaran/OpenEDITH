@@ -63,9 +63,9 @@ def test_voice_routes_and_forget_command(tmp_path, monkeypatch):
         ).status_code
         == 403
     )
-    assert "answer any voice" in ultron_brain._instant("t", "Ultron, forget my voice.")
-    assert not voice_id.PRINT.exists()
-    assert "nothing to forget" in ultron_brain._instant("t", "forget my voice")
+    # Owner voice lock: forgetting the voice needs the PIN, never just a voice command.
+    assert "needs your PIN" in ultron_brain._instant("t", "Ultron, forget my voice.")
+    assert voice_id.PRINT.exists()
     assert "voice setup" in ultron_brain._instant("t", "Ultron, learn my voice.")
 
 
