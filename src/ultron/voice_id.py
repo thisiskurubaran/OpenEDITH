@@ -207,6 +207,11 @@ def _owner() -> np.ndarray | None:
     return np.load(PRINT) if PRINT.exists() else None
 
 
+def enrolled() -> bool:
+    """Has the owner's voice been learned? The lock refuses everything until then."""
+    return _owner() is not None
+
+
 def active() -> bool:
     return MODEL.exists() and _owner() is not None
 

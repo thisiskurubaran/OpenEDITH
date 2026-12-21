@@ -69,6 +69,12 @@ _HALLUCINATION = re.compile(
 _STOP = re.compile(
     r"^\W*(stop|wait|enough|quiet|shut up|cancel|ruko|bas|chup)\b\W*$", re.I
 )
+# Owner voice lock exemption: these words stop the speech from anyone, because
+# stopping can't act on anything. Only while it talks, and never "cancel" (that
+# sounds like it cancels an action, which stays locked).
+_STOP_SPEECH = re.compile(
+    r"^\W*(stop|wait|enough|quiet|shut up|ruko|bas|chup)\b\W*$", re.I
+)
 # ponytail: speech-to-text spellings of "Ultron"; add more here if it misses you.
 _ULTRON = r"(ultron|ultrons|iron ?tron|iron throne|ultran|ultrin|altron|alltron|all tron|ul tron|ultra on|ultraon|old ron|ultrón)"
 _WAKE_PREFIX = re.compile(r"^\W*(hey|hi|he|okay|ok)?\W*" + _ULTRON + r"\b\W*", re.I)
@@ -564,10 +570,50 @@ def list_mics() -> list[str]:
 _LEARN = re.compile(r"\b(learn|train on|record|set up|remember) my voice\b", re.I)
 
 
+SETUP_PROMPT = "Before I can help, I need to learn your voice. Please read the lines in the window."
+
+
 class Ears:
     def __init__(self, app: UltronApp):
         self.app = app
         self.restart = threading.Event()
+        # Asking for the voice setup out loud: like refusals, at most every 30 s.
+        self._setup_gate = voice_id.RefusalGate()
+
+    def stop_speech(self, heard: str) -> bool:
+        """The one exemption from the owner voice lock: a bare stop word while it is
+        talking just stops the speech, from any voice (a one-word clip is too short
+        to score). It approves, cancels and asks nothing. True if it stopped."""
+        mouth = self.app.mouth
+        said = _WAKE_PREFIX.sub("", heard).strip()
+        if not mouth.speaking or mouth.echo(heard) or not _STOP_SPEECH.match(said):
+            return False
+        log.info("Stopped speaking (stop word, any voice): %r", said)
+        mouth.stop()
+        return True
+
+    def owner_spoke(self, audio: np.ndarray, heard: str, wake_word: bool) -> bool:
+        """Owner voice lock for one utterance: True only for the owner's voice.
+
+        Fails closed (voice_id.check). Someone who said the wake word but isn't the
+        owner hears a short refusal (at most every 30 s); speech without the wake
+        word is ignored silently. Before enrollment, the wake word opens the setup.
+        Never answers its own voice: no refusal while it talks or to an echo of it.
+        """
+        v = voice_id.check(audio)
+        if v.owner:
+            return True
+        log.info("Voice lock refused (%s, score %s)", v.reason, v.score)
+        mouth = self.app.mouth
+        if not wake_word or mouth.speaking or mouth.echo(heard):
+            return False
+        if v.reason == "not_enrolled":
+            if self._setup_gate.line():
+                open_hud()
+                mouth.say(SETUP_PROMPT)
+        elif line := voice_id.refusals.line():
+            mouth.say(line)
+        return False
 
     def _models(self):
         from faster_whisper import WhisperModel
@@ -681,16 +727,27 @@ class Ears:
                 frames = [*pre, *frames]
                 pre.clear()
                 heard = self.burst_text(wake, audio)
-                if _WAKE_ANY.search(heard) and voice_id.is_owner(audio):
-                    mouth.stop()
-                    self.app.set_state("hearing")
-                    self._hear(stream, stt, frames, noise, wake_word=True)
+                if self.stop_speech(heard):
+                    self.app.set_state("idle")
+                elif _WAKE_ANY.search(heard):
+                    # The wake word alone is often too short to score: then just listen,
+                    # and _hear checks the whole request before anything happens. A
+                    # voice that scores as someone else is refused right away.
+                    v = voice_id.check(audio)
+                    if v.reason in ("owner", "too_short"):
+                        mouth.stop()
+                        self.app.set_state("hearing")
+                        self._hear(
+                            stream, stt, frames, noise, wake_word=True, owner=v.owner
+                        )
+                    else:
+                        self.owner_spoke(audio, heard, wake_word=True)
                 elif (
                     mouth.speaking
                     and is_barge_in(
                         heard, [t for at, t in mouth.said if time.time() - at < 20]
                     )
-                    and voice_id.is_owner(audio)
+                    and self.owner_spoke(audio, heard, wake_word=False)
                 ):
                     # You talked over Ultron: stop and listen, no wake word needed.
                     log.info("Barge-in")
@@ -704,7 +761,11 @@ class Ears:
                     "speaking" if mouth.speaking else "follow" if follow else "idle"
                 )
 
-    def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
+    def _hear(
+        self, stream, stt, frames, noise, wake_word: bool, owner: bool = False
+    ) -> None:
+        """Record one request, check the voice, then act. ``owner``: the wake burst
+        already scored as the owner (only then may a silent wake get "Yes, sir?")."""
         s = self.app.s
         start = last_voice = time.time()
         voiced = bool(frames)
@@ -719,11 +780,15 @@ class Ears:
                 break
             if not voiced and time.time() - start > 5:
                 self.app.set_state("idle")
-                if wake_word:
+                if wake_word and owner:
                     self.app.mouth.say("Yes, sir?")
                     self.app.conversing = True
                 return
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
+        # Owner voice lock, before speech-to-text: a stranger's words aren't even read.
+        if not self.owner_spoke(audio, "", wake_word):
+            self.app.set_state("idle")
+            return
         self.app.set_state("thinking")
         # beam 5 + the words Ultron hears most: as fast as greedy here, fewer mishearings
         # ("bug boundary"). For more accuracy set ULTRON_DESKTOP_STT=small (about 4x slower on CPU).
@@ -742,9 +807,6 @@ class Ears:
             if wake_word:
                 self.app.mouth.say("Yes, sir?")
                 self.app.conversing = True
-            return
-        if not voice_id.is_owner(audio):
-            log.info("Ignored: not the owner's voice")
             return
         if _LEARN.search(text):
             open_hud()
@@ -1281,7 +1343,11 @@ class UltronApp:
         self.set_state("idle")
         threading.Thread(target=self._events, daemon=True, name="ultron-events").start()
         threading.Thread(target=self.ears.run, daemon=True, name="ultron-ears").start()
-        self.mouth.say("Ultron online.")
+        if voice_id.enrolled():
+            self.mouth.say("Ultron online.")
+        else:  # owner voice lock: nothing else works until the owner's voice is learned
+            open_hud()
+            self.mouth.say(SETUP_PROMPT)
 
     def run(self) -> None:
         import pystray
