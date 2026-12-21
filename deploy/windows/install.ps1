@@ -478,7 +478,7 @@ if ($ollamaReady) {
 }
 
 # ---------------------------------------------------------------------------
-# 9. ultron.cmd shim - so bare `ultron` works in any new PowerShell
+# 9. edith.cmd shim (and the older ultron.cmd) - so bare `edith` works in any new PowerShell
 # ---------------------------------------------------------------------------
 
 $binDir = Join-Path $installRoot 'bin'
@@ -500,6 +500,15 @@ set "SRC=%~dp0..\src"
 uv run --project "%SRC%" ultron %*
 "@
 Set-Content -Path $shimPath -Value $shimContent -Encoding ASCII
+
+$edithShimPath = Join-Path $binDir 'edith.cmd'
+$edithShimContent = @"
+@echo off
+setlocal
+set "SRC=%~dp0..\src"
+uv run --project "%SRC%" edith %*
+"@
+Set-Content -Path $edithShimPath -Value $edithShimContent -Encoding ASCII
 
 # Add %LOCALAPPDATA%\Ultron\bin to User PATH if it isn't already
 # there. The current process won't see it until restart - handled in the
@@ -523,7 +532,7 @@ if (-not $pathOnUser) {
     [System.Environment]::SetEnvironmentVariable('Path', $newUserPath, 'User')
     $pathNeedsRefresh = $true
 }
-Write-Ok "ultron shim installed at $shimPath"
+Write-Ok "edith shim installed at $edithShimPath (ultron still works too)"
 
 # ---------------------------------------------------------------------------
 # 10. Optional: register the scheduled-task service
@@ -598,12 +607,12 @@ Write-Host "  Repo:    $srcDir"
 # Tell the truth about what the user can run next, given (a) whether the
 # starter model finished pulling and (b) whether the User-PATH update
 # needs a fresh PowerShell to take effect.
-$nextCmd = if ($modelPullOk) { 'ultron' } else { 'ultron doctor' }
+$nextCmd = if ($modelPullOk) { 'edith' } else { 'edith doctor' }
 
 if ($pathNeedsRefresh) {
     Write-Host ""
     Write-Host "  Run it:  open a NEW PowerShell, then: $nextCmd" -ForegroundColor Yellow
-    Write-Host "           (the ultron shim was added to your User PATH; the"
+    Write-Host "           (the edith shim was added to your User PATH; the"
     Write-Host "            current PowerShell won't see it until restart)"
 } else {
     Write-Host "  Run it:  $nextCmd"

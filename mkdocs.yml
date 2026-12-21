@@ -1,12 +1,12 @@
 site_name: Open Edith
 site_url: https://thisiskurubaran.github.io/OpenEDITH/
 site_description: A local-first voice assistant for your PC that answers only its owner
-site_author: Open Edith contributors
+site_author: Kurubaran Anandhan
 repo_url: https://github.com/thisiskurubaran/OpenEDITH
 repo_name: thisiskurubaran/OpenEDITH
 edit_uri: edit/main/docs/
 
-copyright: Copyright &copy; 2026 Open Edith contributors · Built on OpenJarvis (Apache 2.0)
+copyright: Copyright &copy; 2026 Kurubaran Anandhan · Built on Open Ultron and OpenJarvis (Apache 2.0)
 
 theme:
   name: material

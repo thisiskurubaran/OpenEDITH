@@ -15,7 +15,7 @@ A local-first voice assistant for your PC that answers only its owner.
 
 Open Edith listens for a wake word, answers out loud and runs tasks on your PC. The servers listen on `127.0.0.1` only, the voiceprint stays on your machine, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
 
-It is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), built on the [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) framework. Most of these docs describe that framework, which Open Edith uses unchanged: engines, agents, tools, memory and learning.
+It is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and the [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) framework. Most of these docs describe that framework, which Open Edith uses unchanged: engines, agents, tools, memory and learning.
 
 <div class="grid cards" markdown>
 
@@ -56,7 +56,7 @@ It is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), b
     cd OpenEDITH
     uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser
     npm --prefix frontend install
-    uv run ultron gui
+    uv run edith gui
     ```
 
     Open <http://localhost:5173/ultron>. Setup asks you to read four short sentences and choose a PIN. See the [README](https://github.com/thisiskurubaran/OpenEDITH#quick-start) for model setup and the Windows desktop app.
@@ -96,17 +96,17 @@ It is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), b
 === "CLI"
 
     ```bash
-    ultron ask "What is the capital of France?"
+    edith ask "What is the capital of France?"
 
-    ultron ask --agent orchestrator --tools calculator "What is 137 * 42?"
+    edith ask --agent orchestrator --tools calculator "What is 137 * 42?"
 
-    ultron serve --port 8000
+    edith serve --port 8000
 
-    ultron memory index ./docs/
-    ultron memory search "configuration options"
+    edith memory index ./docs/
+    edith memory search "configuration options"
     ```
 
-The package, CLI and Python import are still named `ultron`, so upstream updates merge cleanly.
+The command is `edith`. The rest of these docs use its older name, `ultron`, which still works. The Python package is still `ultron`, so upstream updates merge cleanly.
 
 ---
 

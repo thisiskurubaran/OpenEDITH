@@ -24,7 +24,7 @@ Open Edith listens for a wake word, answers out loud and runs tasks on your PC: 
 
 It runs on your machine. The servers listen on `127.0.0.1` only, speech-to-text and the voiceprint stay local, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
 
-Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron), built on [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The wake word is still **"Ultron"**; **"Hey Edith"** is planned.
+Open Edith is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The wake word is still **"Ultron"**; **"Hey Edith"** is planned.
 
 ## Features
 
@@ -35,7 +35,7 @@ Open Edith is a fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUl
 | **Pilot mode** | Drives Windows apps and websites through UI Automation. Asks before anything that sends, deletes, buys or installs |
 | **Owner voice lock** | Answers only the enrolled owner's voice, with a PIN fallback. See [below](#owner-voice-lock) |
 | **Any model** | Free NVIDIA and OpenRouter models through OmniRoute, a local Ollama fallback, or Gemini, OpenAI, Claude, GLM, DeepSeek and any OpenAI-compatible API |
-| **Interfaces** | Desktop orb and tray app (Windows), a browser HUD, the `ultron` CLI and Telegram |
+| **Interfaces** | Desktop orb and tray app (Windows), a browser HUD, the `edith` CLI and Telegram |
 
 ## Platform support
 
@@ -51,6 +51,16 @@ macOS and Linux support for the desktop app is on the [roadmap](#roadmap).
 
 **Requirements:** [uv](https://docs.astral.sh/uv/getting-started/installation/), Python 3.11–3.13, [Node.js](https://nodejs.org) 22+ and a microphone. [Ollama](https://ollama.com/download) is optional, for offline use.
 
+**Install (macOS and Linux)**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/thisiskurubaran/OpenEDITH/main/scripts/install/install.sh | bash -s -- --no-ollama
+```
+
+This installs Open Edith into `~/.openjarvis` and the `edith` command into `~/.local/bin`. Leave out `--no-ollama` to also install Ollama and a small local model. Set up a model (see [Configuration](#configuration)), then run `edith gui`. `edith-uninstall` removes the app **and** your data in `~/.openjarvis`.
+
+**From source (for development)**
+
 ```bash
 git clone https://github.com/thisiskurubaran/OpenEDITH.git
 cd OpenEDITH
@@ -63,7 +73,7 @@ Set up a model (see [Configuration](#configuration)), then start it.
 **Any OS: server and browser HUD**
 
 ```bash
-uv run ultron gui
+uv run edith gui
 ```
 
 Open <http://localhost:5173/ultron>.
@@ -118,7 +128,7 @@ GEMINI_API_KEY=your-key
 | `ULTRON_CREATOR`, `ULTRON_HOME_CITY` | Your name (swapped in locally, never sent to a model) and city |
 | `ULTRON_STT_LANGUAGE`, `ULTRON_REPLY_LANGUAGE`, `ULTRON_VOICE`, `ULTRON_DESKTOP_STT` | Another language: Whisper language, reply language, voice, Whisper model |
 
-The `ultron` names are kept from upstream so updates still merge cleanly.
+The command is `edith`; `ultron` still works as an alias. The `ultron` package, routes and settings names are kept from upstream so updates still merge cleanly.
 
 ## Owner voice lock
 
@@ -168,7 +178,7 @@ npm --prefix frontend run dev        # HUD dev server on :5173
 | `frontend/` | React and Vite HUD; `src/pages/UltronPage.tsx` is the voice page |
 | `docs/` | OpenJarvis framework docs: agents, skills, presets, memory, evals |
 
-The full OpenJarvis framework is still available through the `ultron` CLI: `uv run ultron`, `uv run ultron ask "…"`, `uv run ultron doctor`.
+The full OpenJarvis framework is available through the `edith` CLI: `uv run edith`, `uv run edith ask "…"`, `uv run edith doctor`. The framework docs use the older name, `ultron`, which still works.
 
 ### Troubleshooting
 
@@ -193,6 +203,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 - [ ] One-click Windows installer
 
 ## Credits
+
+**Author:** Kurubaran Anandhan ([@thisiskurubaran](https://github.com/thisiskurubaran), <thisiskurubaran@gmail.com>)
 
 Open Edith is a modified fork of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) by Nitish, which builds on [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). OpenJarvis was created by the [open-jarvis](https://github.com/open-jarvis) organization and developed at Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/).
 

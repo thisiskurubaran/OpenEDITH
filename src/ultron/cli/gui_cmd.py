@@ -454,6 +454,36 @@ def _ensure_frontend_dependencies(frontend: Path, npm: str) -> None:
         )
 
 
+# The API server needs the ``desktop`` extra. These modules stand for it.
+_SERVER_MODULES = ("fastapi", "uvicorn", "faster_whisper")
+
+
+def _has_server_dependencies() -> bool:
+    """True when this Python can run the API server as it is."""
+    import importlib.util
+
+    return all(importlib.util.find_spec(name) for name in _SERVER_MODULES)
+
+
+def _server_command(api_port: int) -> list[str]:
+    """Command that starts the API server for graphical mode.
+
+    Use the Python running this command when it already has the server's
+    packages, so an install with extra features (voice, wake word, browser)
+    keeps them. Only fall back to ``uv run --extra desktop``, which syncs
+    the project's own environment, when it doesn't.
+    """
+    if _has_server_dependencies():
+        return [sys.executable, "-m", "ultron.cli", "start", "--port", str(api_port)]
+    uv = shutil.which("uv")
+    if uv is None:
+        raise click.ClickException(
+            "uv is required to start the API with desktop dependencies. "
+            "Install uv or use --no-server with an already-running API."
+        )
+    return [uv, "run", "--extra", "desktop", "edith", "start", "--port", str(api_port)]
+
+
 @click.command()
 @click.option(
     "--frontend-port", default=5173, show_default=True, type=click.IntRange(1, 65535)
@@ -467,7 +497,7 @@ def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) ->
     """Start the browser-based graphical mode in the default browser.
 
     This command is intended for source checkouts. For an installed desktop
-    application, launch Ultron from the operating system menu instead.
+    application, launch Open Edith from the operating system menu instead.
     """
     console = Console(stderr=True)
     frontend = _frontend_dir()
@@ -504,23 +534,8 @@ def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) ->
 
     launched_api = not no_server
     if launched_api:
-        uv = shutil.which("uv")
-        if uv is None:
-            raise click.ClickException(
-                "uv is required to start the API with desktop dependencies. "
-                "Install uv or use --no-server with an already-running API."
-            )
         server = subprocess.run(
-            [
-                uv,
-                "run",
-                "--extra",
-                "desktop",
-                "ultron",
-                "start",
-                "--port",
-                str(api_port),
-            ],
+            _server_command(api_port),
             cwd=frontend.parent,
             check=False,
         )

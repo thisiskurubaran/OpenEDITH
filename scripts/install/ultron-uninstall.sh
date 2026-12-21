@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ultron-uninstall.sh — clean removal of Ultron from $HOME.
+# ultron-uninstall.sh — clean removal of Open Edith from $HOME.
 #
 # Removes:
 #   ~/.openjarvis/
@@ -15,9 +15,9 @@ ASSUME_YES=false
 
 usage() {
     cat <<'EOF'
-Usage: ultron-uninstall [-y|--yes]
+Usage: edith-uninstall [-y|--yes]
 
-Removes Ultron and its local data. Without --yes, an explicit confirmation
+Removes Open Edith and its local data. Without --yes, an explicit confirmation
 is required before config, memory, skills, databases, or connector tokens are
 deleted.
 EOF
@@ -79,7 +79,7 @@ if [[ -d "$OPENJARVIS_HOME" ]]; then
 
     if [[ "$ASSUME_YES" != true ]]; then
         cat <<EOF
-WARNING: This permanently deletes all Ultron data under:
+WARNING: This permanently deletes all Open Edith data under:
   $OPENJARVIS_HOME
 
 That includes config.toml, SOUL.md/MEMORY.md/USER.md, skills, scheduler and
@@ -91,7 +91,7 @@ EOF
         case "$reply" in
             yes|YES|Yes) ;;
             *)
-                echo "Ultron was not removed."
+                echo "Open Edith was not removed."
                 exit 0
                 ;;
         esac
@@ -115,7 +115,8 @@ if [[ -d "$OPENJARVIS_HOME" ]]; then
     echo "Removed $OPENJARVIS_HOME"
 fi
 
-for f in "$HOME/.local/bin/ultron" "$HOME/.local/bin/ultron-uninstall"; do
+for f in "$HOME/.local/bin/edith" "$HOME/.local/bin/edith-uninstall" \
+         "$HOME/.local/bin/ultron" "$HOME/.local/bin/ultron-uninstall"; do
     if [[ -L "$f" ]] || [[ -f "$f" ]]; then
         rm -f "$f"
         echo "Removed $f"
@@ -124,7 +125,7 @@ done
 
 cat <<EOF
 
-Ultron removed.
+Open Edith removed.
 
 Left intact (may be used by other tools):
   - Ollama       (uninstall: brew uninstall ollama  /  rm -f /usr/local/bin/ollama)

@@ -243,15 +243,37 @@ IDEOF
     [ -f "$OPENJARVIS_HOME/.state/install-state.json" ]
 }
 
-@test "calls git clone for the Ultron repo" {
+@test "calls git clone for the Open Edith repo" {
     run bash "$SCRIPT" --no-bg-orchestrator
     grep -q "clone" "$GIT_STUB_LOG"
 }
 
-@test "creates ultron symlink in ~/.local/bin" {
+@test "creates edith and ultron symlinks in ~/.local/bin" {
     run bash "$SCRIPT" --no-bg-orchestrator
     [ "$status" -eq 0 ]
+    [ -L "$FAKE_HOME/.local/bin/edith" ]
+    [ -L "$FAKE_HOME/.local/bin/edith-uninstall" ]
     [ -L "$FAKE_HOME/.local/bin/ultron" ] || [ -f "$FAKE_HOME/.local/bin/ultron" ]
+}
+
+@test "installs the voice assistant features by default" {
+    run bash "$SCRIPT" --no-bg-orchestrator --minimal
+    [ "$status" -eq 0 ]
+    grep -q -- '-e .\[desktop,voice,ultron-desktop,browser\]' "$UV_STUB_LOG"
+}
+
+@test "OPENJARVIS_EXTRAS='' installs the core only" {
+    OPENJARVIS_EXTRAS="" run bash "$SCRIPT" --no-bg-orchestrator --minimal
+    [ "$status" -eq 0 ]
+    grep -q -- '-e \.$' "$UV_STUB_LOG"
+}
+
+@test "--no-ollama skips Ollama and the model pull" {
+    run bash "$SCRIPT" --no-bg-orchestrator --no-ollama
+    [ "$status" -eq 0 ]
+    ! grep -q "pull" "$OLLAMA_STUB_LOG"
+    ! grep -q "ollama.com" "$CURL_STUB_LOG"
+    [[ "$output" == *"No local model was installed"* ]]
 }
 
 @test "is idempotent — second run skips completed steps" {
