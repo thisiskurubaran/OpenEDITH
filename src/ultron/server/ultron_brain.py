@@ -1105,11 +1105,8 @@ def _vision(on: bool) -> str:
 
 
 def _forget_voice() -> str:
-    from ultron import voice_id
-
-    if voice_id.forget():
-        return "Done. I'll answer any voice again."
-    return "I haven't learned your voice yet, so there's nothing to forget."
+    # Owner voice lock: never by voice alone (a recording of the owner could do it).
+    return "Forgetting your voice needs your PIN. You can do it in Settings."
 
 
 def _pilot(on: bool) -> str:
@@ -2161,10 +2158,32 @@ def ultron_voice(request: Request) -> dict[str, Any]:
     return {"enrolled": voice_id.PRINT.exists(), "lines": voice_id.LINES}
 
 
+def _require_pin(request: Request) -> None:
+    """Owner voice lock: this action needs the owner's PIN (X-Ultron-Pin header).
+    401 for a wrong or missing PIN, 429 while wrong tries are locked out."""
+    from ultron import voice_lock
+
+    try:
+        voice_lock.check_pin(request.headers.get("x-ultron-pin"))
+    except voice_lock.PinError as exc:
+        if exc.retry_after:
+            raise HTTPException(
+                status_code=429,
+                detail=str(exc),
+                headers={"Retry-After": str(exc.retry_after)},
+            ) from None
+        raise HTTPException(status_code=401, detail=str(exc)) from None
+
+
 @ultron_router.post("/v1/ultron/voice")
 async def ultron_voice_learn(request: Request) -> dict[str, Any]:
-    """Learn the owner's voice from the recorded lines (multipart, one file each)."""
+    """Learn the owner's voice from the recorded lines (multipart, one file each).
+    Re-learning it, once a voice is learned, needs the PIN."""
     _check(request)
+    from ultron import voice_id as _vid
+
+    if _vid.enrolled():
+        _require_pin(request)
     import asyncio
     import io
 
@@ -2259,9 +2278,96 @@ async def ultron_voice_check(request: Request, rate: int = 16000) -> dict[str, A
 @ultron_router.delete("/v1/ultron/voice")
 def ultron_voice_forget(request: Request) -> dict[str, Any]:
     _check(request)
+    _require_pin(request)
     from ultron import voice_id
 
     return {"forgot": voice_id.forget()}
+
+
+class _PinBody(BaseModel):
+    pin: str = ""
+
+
+class _NewPinBody(BaseModel):
+    pin: str
+    old_pin: str | None = None
+
+
+class _LockBody(BaseModel):
+    on: bool
+    pin: str = ""
+
+
+@ultron_router.get("/v1/ultron/lock")
+def ultron_lock_get(request: Request) -> dict[str, Any]:
+    """Owner voice lock state, for the setup screen and Settings."""
+    _check(request)
+    from ultron import voice_id, voice_lock
+
+    return {
+        "on": voice_lock.lock_on(),
+        "pin_set": voice_lock.pin_set(),
+        "enrolled": voice_id.enrolled(),
+    }
+
+
+@ultron_router.post("/v1/ultron/lock/pin")
+def ultron_lock_set_pin(request: Request, body: _NewPinBody) -> dict[str, bool]:
+    """Set the PIN, or change it (needs the old one). From this PC only."""
+    _check(request, json_body=True)
+    _local_only(request)
+    from ultron import voice_lock
+
+    try:
+        voice_lock.set_pin(body.pin, body.old_pin)
+    except voice_lock.PinError as exc:
+        status = 429 if exc.retry_after else 400 if not voice_lock.pin_set() else 401
+        raise HTTPException(status_code=status, detail=str(exc)) from None
+    return {"pin_set": True}
+
+
+@ultron_router.post("/v1/ultron/lock/unlock")
+def ultron_lock_unlock(request: Request, body: _PinBody) -> dict[str, Any]:
+    """The owner's PIN fallback: a correct PIN opens an unlock session (also from
+    the paired phone)."""
+    _check(request, json_body=True)
+    from ultron import voice_lock
+
+    try:
+        token = voice_lock.unlock(body.pin)
+    except voice_lock.PinError as exc:
+        raise HTTPException(
+            status_code=429 if exc.retry_after else 401,
+            detail=str(exc),
+            headers={"Retry-After": str(exc.retry_after)} if exc.retry_after else None,
+        ) from None
+    return {"token": token, "expires_in": voice_lock.SESSION_S}
+
+
+@ultron_router.post("/v1/ultron/lock/end")
+def ultron_lock_end(request: Request) -> dict[str, bool]:
+    """Lock again now: every unlock session ends."""
+    _check(request)
+    from ultron import voice_lock
+
+    voice_lock.end_sessions()
+    return {"ended": True}
+
+
+@ultron_router.put("/v1/ultron/lock")
+def ultron_lock_set(request: Request, body: _LockBody) -> dict[str, bool]:
+    """Turn the lock on (anyone) or off (PIN). From this PC only."""
+    _check(request, json_body=True)
+    _local_only(request)
+    from ultron import voice_lock
+
+    try:
+        voice_lock.set_lock(body.on, body.pin or None)
+    except voice_lock.PinError as exc:
+        raise HTTPException(
+            status_code=429 if exc.retry_after else 401, detail=str(exc)
+        ) from None
+    return {"on": voice_lock.lock_on()}
 
 
 @ultron_router.get("/v1/ultron/owner")
