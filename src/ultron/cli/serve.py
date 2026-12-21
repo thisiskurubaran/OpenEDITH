@@ -11,7 +11,7 @@ from rich.console import Console
 
 from ultron.cli._banner import print_banner
 from ultron.core.config import load_config
-from ultron.core.credentials import inject_credentials
+from ultron.core.credentials import inject_credentials, inject_keys_file
 from ultron.core.events import EventBus
 from ultron.core.paths import get_config_dir
 from ultron.engine import (
@@ -233,6 +233,9 @@ def serve(
     # credential store. Restore them before engines and tools are constructed
     # so availability checks and tool instances see the same environment.
     inject_credentials()
+    # API keys and provider settings from ~/.openjarvis/cloud-keys.env, before the
+    # brain reads them at import (the Windows tray app used to do this itself).
+    inject_keys_file()
 
     config = load_config()
 

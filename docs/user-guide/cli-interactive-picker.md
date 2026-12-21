@@ -26,7 +26,7 @@ On a TTY (unless skipped):
 
 Skip picker:
 
-- `ULTRON_SKIP_MODEL_PICK=1`
+- `EDITH_SKIP_MODEL_PICK=1`
 - `ultron chat` without bare `ultron` (picker only auto-runs on bare `ultron` unless `--pick-model`)
 - `ultron chat --pick-model` forces the list
 
@@ -39,7 +39,7 @@ After model selection, optional prompts:
 
 Skip panel:
 
-- `ULTRON_SKIP_RUNTIME_PANEL=1`
+- `EDITH_SKIP_RUNTIME_PANEL=1`
 - `--skip-runtime-panel`
 - `--num-ctx` / `--num-gpu` (values applied directly, no prompts)
 

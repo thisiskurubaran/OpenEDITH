@@ -1,7 +1,8 @@
-"""Ultron's look: the orb, or the humanoid 3D hologram (Sentinel mode).
+"""EDITH's look: the smart glasses, or the avatar (the glasses on a line-drawn head).
 
-The choice is saved here; the Ultron window reads it and draws the hologram in place of
-the orb. The desktop app reports its voice state so the hologram also reacts to
+The choice is saved here. The stored names are the older ones, kept so saved choices
+still load: "orb" is the glasses and "humanoid" is the avatar. The EDITH window reads
+it. The desktop app reports its voice state so the hologram also reacts to
 wake-word conversations.
 """
 
@@ -19,9 +20,10 @@ TOOLS = [
         "function": {
             "name": "sentinel_mode",
             "description": (
-                "Switch Ultron's look between the humanoid 3D hologram (Sentinel "
-                "mode; also called humanoid, human version, hologram, avatar) and "
-                "the usual orb. on=true shows the humanoid, on=false the orb."
+                "Switch EDITH's look between the avatar (EDITH's head and shoulders "
+                "wearing the glasses; also called humanoid, human version, face) and "
+                "the usual smart glasses. on=true shows the avatar, on=false the "
+                "glasses."
             ),
             "parameters": {
                 "type": "object",
@@ -61,4 +63,4 @@ def presence() -> dict[str, Any]:
 def run(name: str, args: dict[str, Any], said: str) -> str:
     on = args.get("on") is not False
     set_look("humanoid" if on else "orb")
-    return "Switching to my humanoid form." if on else "Back to the orb."
+    return "Switching to my avatar." if on else "Back to the glasses."

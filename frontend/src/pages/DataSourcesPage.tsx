@@ -685,7 +685,7 @@ export function SyncStatusDisplay({
     return (
       <div>
         <div style={{ fontSize: 12, color: 'var(--color-warning)', marginBottom: 4 }}>
-          Disconnect pending — waiting for the active sync to stop.
+          Disconnecting after the current sync stops.
         </div>
         <div style={{ fontSize: 10.5, color: 'var(--color-text-tertiary)' }}>
           Indexed data will be cleaned up before this source disconnects.
@@ -806,8 +806,8 @@ export function SyncStatusDisplay({
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         <span style={{ fontSize: 12, color: 'var(--color-text-tertiary)' }}>
           {hasSynced
-            ? `Synced — 0 ${unitLabel} found`
-            : 'Connected — not synced yet'}
+            ? `Synced, 0 ${unitLabel} found`
+            : 'Connected, not synced yet'}
         </span>
         <button
           onClick={handleSync}
@@ -823,7 +823,7 @@ export function SyncStatusDisplay({
       </div>
       {hasSynced && connectorId === 'slack' && (
         <div style={{ fontSize: 10, color: 'var(--color-text-tertiary)', marginTop: 4 }}>
-          Tip: invite the bot to channels with /invite @Edith, then re-sync
+          Tip: invite the bot to channels with /invite @EDITH, then re-sync
         </div>
       )}
       {syncError && (
@@ -1002,7 +1002,7 @@ function DataSourcesSection() {
     } catch (err: any) {
       let errorMsg = err.message || 'Connection failed';
       if (id === 'gmail_imap' && (errorMsg.includes('auth') || errorMsg.includes('credentials') || errorMsg.includes('LOGIN'))) {
-        errorMsg = 'Invalid credentials — make sure you\'re using an App Password (16 characters), not your regular Gmail password.';
+        errorMsg = 'Those credentials didn\'t work. Use a 16-character App Password, not your regular Gmail password.';
       }
       setConnectError(errorMsg);
       setConnectStage('');
@@ -1355,11 +1355,11 @@ const MESSAGING_CHANNELS: MessagingChannelConfig[] = [
     setupSteps: [
       '1. Go to api.slack.com/apps \u2192 click "Create New App" \u2192 choose "From an app manifest"',
       '2. Select your workspace. When asked for the manifest format, choose JSON. Then paste the manifest below (click "Copy" to copy it):',
-      'COPYABLE:{"display_information":{"name":"Edith"},"features":{"app_home":{"home_tab_enabled":true,"messages_tab_enabled":true,"messages_tab_read_only_enabled":false},"bot_user":{"display_name":"Edith","always_online":true}},"oauth_config":{"scopes":{"bot":["chat:write","im:write","im:read","im:history","mpim:read","mpim:history","users:read","channels:read","channels:history","channels:join","groups:read","groups:history","app_mentions:read"]}},"settings":{"event_subscriptions":{"bot_events":["message.im"]},"socket_mode_enabled":true}}',
+      'COPYABLE:{"display_information":{"name":"EDITH"},"features":{"app_home":{"home_tab_enabled":true,"messages_tab_enabled":true,"messages_tab_read_only_enabled":false},"bot_user":{"display_name":"EDITH","always_online":true}},"oauth_config":{"scopes":{"bot":["chat:write","im:write","im:read","im:history","mpim:read","mpim:history","users:read","channels:read","channels:history","channels:join","groups:read","groups:history","app_mentions:read"]}},"settings":{"event_subscriptions":{"bot_events":["message.im"]},"socket_mode_enabled":true}}',
       '3. Click "Next" \u2192 review the summary \u2192 click "Create". Then go to "Install App" in the left sidebar \u2192 click "Install to Workspace" \u2192 click "Allow"',
       '4. In the left sidebar, click "OAuth & Permissions". Copy the "Bot User OAuth Token" (starts with xoxb-...)',
       '5. In the left sidebar, click "Basic Information" \u2192 scroll to "App-Level Tokens" \u2192 click "Generate Token and Scopes" \u2192 name it "socket" \u2192 click "Add Scope" \u2192 select "connections:write" \u2192 click "Generate" \u2192 copy the token (starts with xapp-...)',
-      '6. (Optional) Still in "Basic Information", scroll to "Display Information" \u2192 upload the Edith icon as the app icon',
+      '6. (Optional) Still in "Basic Information", scroll to "Display Information" \u2192 upload the EDITH icon as the app icon',
       '7. Paste both tokens below and click Connect',
     ],
     fields: [
@@ -1367,7 +1367,7 @@ const MESSAGING_CHANNELS: MessagingChannelConfig[] = [
       { key: 'app_token', label: 'App Token', placeholder: 'xapp-...', type: 'password', required: true },
     ],
     activeLabel: () => 'Connected to Slack',
-    howToUse: () => 'Open Slack and DM @Edith to talk to your agent.',
+    howToUse: () => 'Open Slack and DM @EDITH to talk to your agent.',
   },
 ];
 
@@ -1425,7 +1425,7 @@ function SendBlueSection({
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 600, fontSize: 13 }}>iMessage + SMS</div>
             <div style={{ fontSize: 11, color: 'var(--color-success)' }}>
-              Active &mdash; text {(cfg.phone_number as string) || 'your number'} to chat
+              Active. Text {(cfg.phone_number as string) || 'your number'} to chat
             </div>
           </div>
           <button
@@ -2346,7 +2346,7 @@ export function DataSourcesPage() {
           Data Sources, Channels &amp; Memory
         </h1>
         <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
-          Connect personal data so the assistant can search across everything, and set up messaging channels to chat from your phone.
+          Connect your data so EDITH can search it, and set up messaging channels to chat from your phone.
         </p>
       </header>
 

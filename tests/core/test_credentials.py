@@ -10,6 +10,7 @@ from ultron.core.credentials import (
     delete_credential,
     get_credential_status,
     inject_credentials,
+    inject_keys_file,
     load_credentials,
     save_credential,
 )
@@ -241,3 +242,47 @@ class TestOptionalCredentials:
         assert load_credentials(path=path)["web_search"]["FIRECRAWL_API_KEY"] == (
             "fc-test"
         )
+
+
+def test_inject_keys_file_loads_provider_settings(tmp_path, monkeypatch):
+    keys = tmp_path / "cloud-keys.env"
+    keys.write_text(
+        "# NVIDIA for the voice brain\n"
+        "ULTRON_PROVIDER=nvidia\n"
+        'NVIDIA_API_KEY="nvapi-test"\n'
+        "EMPTY_ONE=\n"
+        "not a setting\n"
+        "OPENROUTER_API_KEY=from-file\n",
+        encoding="utf-8",
+    )
+    for name in ("ULTRON_PROVIDER", "NVIDIA_API_KEY", "EMPTY_ONE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "from-env")
+
+    inject_keys_file(path=keys)
+
+    assert os.environ["ULTRON_PROVIDER"] == "nvidia"
+    assert os.environ["NVIDIA_API_KEY"] == "nvapi-test"  # quotes dropped
+    assert "EMPTY_ONE" not in os.environ
+    assert os.environ["OPENROUTER_API_KEY"] == "from-env"  # the environment wins
+
+
+def test_inject_keys_file_without_a_file_does_nothing(tmp_path):
+    inject_keys_file(path=tmp_path / "missing.env")
+
+
+def test_keys_file_accepts_edith_names(tmp_path, monkeypatch):
+    keys = tmp_path / "cloud-keys.env"
+    keys.write_text("EDITH_PROVIDER=nvidia\nEDITH_BRAIN_MODEL=some/model\n")
+    for name in (
+        "EDITH_PROVIDER",
+        "ULTRON_PROVIDER",
+        "EDITH_BRAIN_MODEL",
+        "ULTRON_BRAIN_MODEL",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+    inject_keys_file(path=keys)
+
+    assert os.environ["ULTRON_PROVIDER"] == "nvidia"
+    assert os.environ["ULTRON_BRAIN_MODEL"] == "some/model"

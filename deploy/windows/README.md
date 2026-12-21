@@ -1,6 +1,6 @@
-# Open Edith server on native Windows
+# Open EDITH server on native Windows
 
-Installs the Open Edith server on Windows with PowerShell, without WSL2 or Docker, and can start it at logon. It mirrors the Linux (`deploy/systemd/`) and macOS (`deploy/launchd/`) setups.
+Installs the Open EDITH server on Windows with PowerShell, without WSL2 or Docker, and can start it at logon. It mirrors the Linux (`deploy/systemd/`) and macOS (`deploy/launchd/`) setups.
 
 For the desktop app with the orb and tray, see the [quick start](../../README.md#quick-start).
 

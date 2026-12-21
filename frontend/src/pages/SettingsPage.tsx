@@ -372,7 +372,7 @@ export function SettingsPage() {
       } else {
         await setInferenceSource({ kind: 'ollama' });
       }
-      setSrcMsg('Saved — restart the app to apply.');
+      setSrcMsg('Saved. Restart the app to apply it.');
     } catch (e: any) {
       setSrcMsg(e?.message ?? 'Failed to save.');
     }
@@ -486,16 +486,16 @@ export function SettingsPage() {
             )}
           </div>
           <p className="text-sm mt-2 max-w-2xl" style={{ color: 'var(--color-text-secondary)' }}>
-            App preferences — appearance, model defaults, keyboard shortcuts, and data management.
+            Appearance, model defaults, keyboard shortcuts and your data.
           </p>
         </header>
 
         <div className="flex flex-col gap-4">
           {/* Appearance */}
           <Section title="Appearance">
-            <SettingRow label="Edith's look" description="The orb, or the humanoid 3D hologram (Sentinel mode). Shown in the Edith window. You can also just say “change to humanoid” or “back to the orb”.">
+            <SettingRow label="EDITH's look" description="EDITH's smart glasses, or the glasses on EDITH's head and shoulders. You can also say “switch to avatar” or “back to the glasses”.">
               <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--color-bg-secondary)' }}>
-                {[['orb', 'Orb'], ['humanoid', 'Humanoid']].map(([value, label]) => (
+                {[['orb', 'Glasses'], ['humanoid', 'Avatar']].map(([value, label]) => (
                   <button
                     key={value}
                     onClick={() => switchAvatar(value)}
@@ -511,7 +511,7 @@ export function SettingsPage() {
                 ))}
               </div>
             </SettingRow>
-            <SettingRow label="Theme" description="Choose how Edith looks">
+            <SettingRow label="Theme" description="Choose how EDITH looks">
               <div className="flex gap-1 p-0.5 rounded-lg" style={{ background: 'var(--color-bg-secondary)' }}>
                 {themeOptions.map((opt) => {
                   const isActive = settings.theme === opt.value;
@@ -999,7 +999,7 @@ export function SettingsPage() {
               >
                 <RefreshCw size={12} className={updateCheckState === 'checking' ? 'animate-spin' : ''} />
                 {updateCheckState === 'checking' && 'Checking...'}
-                {updateCheckState === 'available' && 'Update available — see banner above'}
+                {updateCheckState === 'available' && 'Update available. See the banner above.'}
                 {updateCheckState === 'latest' && 'Already up to date'}
                 {updateCheckState === 'idle' && 'Check now'}
               </button>
@@ -1010,10 +1010,10 @@ export function SettingsPage() {
           <Section title="About">
             <div className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
               <p className="mb-2">
-                <span className="font-semibold" style={{ color: 'var(--color-text)' }}>Ultron</span> — Programming abstractions for on-device AI.
+                <span className="font-semibold" style={{ color: 'var(--color-text)' }}>Open EDITH</span> by Kurubaran Anandhan: a voice assistant that runs on your computer.
               </p>
               <p className="text-xs" style={{ color: 'var(--color-text-tertiary)' }}>
-                Part of Intelligence Per Watt, a research initiative at Stanford SAIL.
+                Built on Open Ultron by Nitish and on OpenJarvis, part of Intelligence Per Watt at Stanford SAIL.
               </p>
               <div className="flex gap-3 mt-3 text-xs">
                 <a
@@ -1022,15 +1022,15 @@ export function SettingsPage() {
                   rel="noopener noreferrer"
                   style={{ color: 'var(--color-accent)' }}
                 >
-                  Project site
+                  OpenJarvis
                 </a>
                 <a
-                  href="https://thisiskurubaran.github.io/OpenEDITH/"
+                  href="https://github.com/thisiskurubaran/OpenEDITH"
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{ color: 'var(--color-accent)' }}
                 >
-                  Documentation
+                  Source code
                 </a>
               </div>
             </div>

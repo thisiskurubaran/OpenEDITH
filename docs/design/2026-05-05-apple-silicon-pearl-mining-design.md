@@ -4,7 +4,7 @@
 |---|---|
 | **Date** | 2026-05-05 |
 | **Status** | Design — Phase 0 investigation complete; v1 scope reduced (see §1.5) |
-| **Owner** | Open Edith team (parallel-agent friendly) |
+| **Owner** | Open EDITH team (parallel-agent friendly) |
 | **Companion spec** | [Spec A — vLLM-Pearl mining integration (v1)](2026-05-05-vllm-pearl-mining-integration-design.md) |
 | **Repos referenced** | `Ultron`, `pearl-research-labs/pearl`, possibly upstream `ml-explore/mlx`, `ggerganov/llama.cpp` |
 
@@ -12,7 +12,7 @@
 
 ## 1. Cold-start brief
 
-**One-paragraph problem statement.** Open Edith is adding a `mining` subsystem (Spec A) that lets users mine the Pearl PoUW blockchain through their local LLM inference. Pearl's reference miner is CUDA-only and bound to NVIDIA Hopper (`sm_90a`, H100/H200) — most Open Edith users on Apple Silicon are locked out at the protocol level. **This spec is the plan to unblock them.** The OJ-side integration work is small (a new `MiningProvider` implementation that drops into the existing `MinerRegistry` from Spec A); the substantial work is a Metal port of Pearl's `NoisyGEMM` kernel and a matching plugin into an Apple-native inference backend (MLX or llama.cpp Metal). The Pearl validation path is plonky2-STARK-based and **already hardware-neutral** — see §3 for the evidence — so a correct Metal implementation produces blocks Pearl validators accept without any consensus changes.
+**One-paragraph problem statement.** Open EDITH is adding a `mining` subsystem (Spec A) that lets users mine the Pearl PoUW blockchain through their local LLM inference. Pearl's reference miner is CUDA-only and bound to NVIDIA Hopper (`sm_90a`, H100/H200) — most Open EDITH users on Apple Silicon are locked out at the protocol level. **This spec is the plan to unblock them.** The OJ-side integration work is small (a new `MiningProvider` implementation that drops into the existing `MinerRegistry` from Spec A); the substantial work is a Metal port of Pearl's `NoisyGEMM` kernel and a matching plugin into an Apple-native inference backend (MLX or llama.cpp Metal). The Pearl validation path is plonky2-STARK-based and **already hardware-neutral** — see §3 for the evidence — so a correct Metal implementation produces blocks Pearl validators accept without any consensus changes.
 
 **Three things to know before doing any work.**
 
@@ -326,7 +326,7 @@ The plugin is correctness-critical: a noised model that doesn't fully denoise pr
 - [ ] Mining shares are submitted to a Pearl testnet during inference
 - [ ] At least one block found on testnet from a Mac
 
-## 7. Phase 3 — Open Edith provider integration
+## 7. Phase 3 — Open EDITH provider integration
 
 Where the OJ-side work is small. Inherits the entire `MiningProvider` ABC, registry, sidecar, config schema, telemetry adapter, and v2 seams from Spec A unchanged.
 

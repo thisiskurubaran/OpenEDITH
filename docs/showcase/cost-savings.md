@@ -7,10 +7,10 @@ description: A leaderboard that tells you exactly how much you saved by running 
 
 <figure markdown>
   ![OpenJarvis savings leaderboard with personal row highlighted](../assets/showcase/cost-savings.png){ .showcase-screenshot loading=lazy }
-  <figcaption>The public leaderboard. The bar on the right is what a month of my Open Edith usage would have cost on the cloud — measured per-query, not estimated.</figcaption>
+  <figcaption>The public leaderboard. The bar on the right is what a month of my Open EDITH usage would have cost on the cloud — measured per-query, not estimated.</figcaption>
 </figure>
 
-Open Edith tracks every inference call you make — the tokens, the latency, the GPU energy — and computes what that same call *would have cost* on OpenAI, Anthropic, Google, and Bedrock.
+Open EDITH tracks every inference call you make — the tokens, the latency, the GPU energy — and computes what that same call *would have cost* on OpenAI, Anthropic, Google, and Bedrock.
 
 My current month is roughly:
 
@@ -21,13 +21,13 @@ My current month is roughly:
 | Energy used | **`1.4 kWh`** (~12¢ of grid power) |
 | Prompts sent to a third party | **`0`** |
 
-The dollar number is the hook. The bottom row is the actual reason I run Open Edith.
+The dollar number is the hook. The bottom row is the actual reason I run Open EDITH.
 
 ## Why it's nice
 
-- **You can see what each query costs you.** Not estimated, not "roughly" — measured. Watt-hours per token, FLOPs per token, latency. Every primitive in Open Edith treats compute cost as a first-class quantity alongside accuracy.
+- **You can see what each query costs you.** Not estimated, not "roughly" — measured. Watt-hours per token, FLOPs per token, latency. Every primitive in Open EDITH treats compute cost as a first-class quantity alongside accuracy.
 - **It makes "local-first" stop being abstract.** Watching a bar chart accumulate `$X` a week that *didn't* leave your hands is a different kind of motivating than "your data is private" claims that you can't verify.
-- **Privacy stops being an act of faith.** Every prompt I send to Open Edith can be traced through the codebase to local-only paths. No "cloud failover" hiding behind a switch.
+- **Privacy stops being an act of faith.** Every prompt I send to Open EDITH can be traced through the codebase to local-only paths. No "cloud failover" hiding behind a switch.
 
 ## How I set this up
 

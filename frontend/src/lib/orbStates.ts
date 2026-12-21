@@ -116,7 +116,7 @@ export function splitStatusFrames(chunk: string): { text: string; events: OrbEve
 }
 
 // ---------------------------------------------------------------- preview tour
-// Open the HUD as /ultron?orbdemo to watch every state in turn (the reference
+// Open the HUD as /edith?orbdemo to watch every state in turn (the reference
 // loop's order and timing), with a made-up voice for listening and speaking.
 
 export const DEMO_TOUR: ReadonlyArray<readonly [OrbState, number]> = [

@@ -1,6 +1,6 @@
 # ACE optimizer (Agentic Context Engineering)
 
-Open Edith supports [ACE](https://github.com/ace-agent/ace) as a third
+Open EDITH supports [ACE](https://github.com/ace-agent/ace) as a third
 optimizer alongside DSPy and GEPA. Where DSPy bootstraps few-shot
 examples and GEPA evolves prompts via reflective mutation, **ACE
 evolves a textual *playbook*** — annotated natural-language strategies
@@ -33,7 +33,7 @@ should produce" for your task, ACE is the right choice.
 
 ## Setup
 
-ACE is **not on PyPI** as of Open Edith v1.0.1, and the upstream
+ACE is **not on PyPI** as of Open EDITH v1.0.1, and the upstream
 repository is structured as a research codebase (multiple top-level
 directories) rather than a Python package. There's no `learning-ace`
 extra for that reason. Install ACE manually instead:
@@ -60,11 +60,11 @@ python -c "from ultron.learning.agents.ace_optimizer import HAS_ACE; print(HAS_A
 
 If `HAS_ACE` prints `False`, the `.pth` file isn't being picked up —
 verify the path matches `site.getsitepackages()[0]` for the same
-Python interpreter you're using to run Open Edith.
+Python interpreter you're using to run Open EDITH.
 
 ## Configuration
 
-ACE is configured under `[learning.agent.ace]` in your Open Edith
+ACE is configured under `[learning.agent.ace]` in your Open EDITH
 config TOML:
 
 ```toml
@@ -101,12 +101,12 @@ ultron optimize agent --policy ace
 ```
 
 ACE writes intermediate state and the final playbook to `save_dir`.
-The Open Edith runtime will pick up the playbook on next agent start
+The Open EDITH runtime will pick up the playbook on next agent start
 (via the same sidecar overlay mechanism the Skills System uses).
 
 ## Trace adapter behavior
 
-Open Edith traces are adapted into ACE's `train_samples` /
+Open EDITH traces are adapted into ACE's `train_samples` /
 `val_samples` / `test_samples` format via a 70 / 15 / 15 split
 (order-preserving for reproducibility). Each trace becomes a
 `{question: trace.query, ground_truth_answer: trace.result}` sample.
@@ -126,7 +126,7 @@ through your own callsite to `ACEAgentOptimizer.optimize()`.
 - **The trace adapter uses substring correctness.** Override for
   domain-specific scoring.
 - **Single provider per run.** ACE assigns the same `api_provider` to
-  all three roles. To mix providers, run ACE outside Open Edith and
+  all three roles. To mix providers, run ACE outside Open EDITH and
   hand-deliver the resulting playbook into `save_dir`.
 
 These will get revisited once ACE publishes a PyPI package or stable

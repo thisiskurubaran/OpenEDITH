@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
-import { Routes, Route } from 'react-router';
+import { Navigate, Routes, Route, useLocation } from 'react-router';
 import { Layout } from './components/Layout';
 import { ChatPage } from './pages/ChatPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -203,7 +203,9 @@ export default function App() {
           <Route path="logs" element={<LogsPage />} />
         </Route>
         {/* Full-screen, outside the sidebar layout. */}
-        <Route path="ultron" element={<UltronPage />} />
+        <Route path="edith" element={<UltronPage />} />
+        {/* Old address of the voice page: keep bookmarks and ?app=1 / ?orbdemo working. */}
+        <Route path="ultron" element={<ToEdith />} />
       </Routes>
       <Toaster position="bottom-right" />
       {commandPaletteOpen && <CommandPalette />}
@@ -212,4 +214,9 @@ export default function App() {
       )}
     </>
   );
+}
+
+function ToEdith() {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: '/edith', search, hash }} replace />;
 }

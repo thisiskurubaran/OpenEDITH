@@ -1,9 +1,9 @@
 # Evaluations
 
-The Open Edith evaluation framework (`ultron.evals`) measures model **correctness and accuracy** on academic datasets. It ships inside the main `openjarvis` package (at `src/ultron/evals/`) and is designed specifically for research workflows where you need reproducible, dataset-driven quality assessments.
+The Open EDITH evaluation framework (`ultron.evals`) measures model **correctness and accuracy** on academic datasets. It ships inside the main `openjarvis` package (at `src/ultron/evals/`) and is designed specifically for research workflows where you need reproducible, dataset-driven quality assessments.
 
 !!! info "Evals vs. Benchmarks"
-    Open Edith has two distinct measurement systems that complement each other:
+    Open EDITH has two distinct measurement systems that complement each other:
 
     | System | Module | Measures | Entry Point |
     |--------|--------|----------|-------------|
@@ -38,7 +38,7 @@ package. Install the pinned revision explicitly before running that benchmark:
 uv pip install "tau2 @ git+https://github.com/sierra-research/tau2-bench.git@fc0055dc4e0a316c3f83133267fbd6faaa770992"
 ```
 
-Open Edith does not install third-party packages automatically when an
+Open EDITH does not install third-party packages automatically when an
 evaluation is imported or run.
 
 !!! note "Python version requirement"
@@ -63,7 +63,7 @@ The framework ships with **40 registered benchmarks** covering academic reasonin
 
 ### Use-Case Benchmarks
 
-These benchmarks evaluate models on practical tasks that mirror real Open Edith use cases.
+These benchmarks evaluate models on practical tasks that mirror real Open EDITH use cases.
 
 | Dataset | Key | Description |
 |---------|-----|-------------|
@@ -194,7 +194,7 @@ Every evaluation run routes model calls through one of four backends:
 
 Use `ultron-direct` for most evaluations. Use `ultron-agent` when the benchmark requires tool use — for example, GAIA tasks that reference files that must be read with `file_read`, or arithmetic tasks that benefit from `calculator`.
 
-The `hermes` and `openclaw` backends shell out to external agent frameworks and need an OpenAI-compatible endpoint for their model calls: pass `--base-url`/`--api-key`, set the `ULTRON_BACKEND_BASE_URL`/`ULTRON_BACKEND_API_KEY` environment variables, or add a `[backend.external]` section to your config (see [Config Reference](#backendexternal)).
+The `hermes` and `openclaw` backends shell out to external agent frameworks and need an OpenAI-compatible endpoint for their model calls: pass `--base-url`/`--api-key`, set the `EDITH_BACKEND_BASE_URL`/`EDITH_BACKEND_API_KEY` environment variables, or add a `[backend.external]` section to your config (see [Config Reference](#backendexternal)).
 
 !!! note "TerminalBench Native"
     `ultron eval run --backend` additionally accepts `terminalbench-native`, a Docker-based execution backend used by the TerminalBench Native benchmark.
@@ -260,8 +260,8 @@ uv run ultron eval run -b wildchat -m qwen3:8b --temperature 0.7 -n 100
 | `--model` | `-m` | str | required* | Model identifier (e.g., `qwen3:8b`, `gpt-5-mini`) |
 | `--max-samples` | `-n` | int | all | Limit the number of samples evaluated |
 | `--backend` | | choice | `ultron-direct` | `ultron-direct`, `ultron-agent`, `hermes`, `openclaw`, or `terminalbench-native` |
-| `--base-url` | | str | — | OpenAI-compatible endpoint URL (env: `ULTRON_BACKEND_BASE_URL`) |
-| `--api-key` | | str | — | API key for the endpoint (env: `ULTRON_BACKEND_API_KEY`) |
+| `--base-url` | | str | — | OpenAI-compatible endpoint URL (env: `EDITH_BACKEND_BASE_URL`) |
+| `--api-key` | | str | — | API key for the endpoint (env: `EDITH_BACKEND_API_KEY`) |
 | `--agent` | | str | — | Agent name for `ultron-agent` backend (e.g., `orchestrator`) |
 | `--engine` | `-e` | str | auto | Engine key (`ollama`, `vllm`, `cloud`, ...) |
 | `--tools` | | str | `""` | Comma-separated tool names (e.g., `calculator,file_read`) |
@@ -360,11 +360,11 @@ uv run ultron eval run -b supergpqa -m Qwen/Qwen3-8B \
     -n 50
 ```
 
-The `-m` value must match a model id the server reports at `GET /v1/models`. Both flags fall back to the `ULTRON_BACKEND_BASE_URL` and `ULTRON_BACKEND_API_KEY` environment variables, so CI jobs can set them once:
+The `-m` value must match a model id the server reports at `GET /v1/models`. Both flags fall back to the `EDITH_BACKEND_BASE_URL` and `EDITH_BACKEND_API_KEY` environment variables, so CI jobs can set them once:
 
 ```bash
-export ULTRON_BACKEND_BASE_URL=http://gpu-node:8000/v1
-export ULTRON_BACKEND_API_KEY=local-key
+export EDITH_BACKEND_BASE_URL=http://gpu-node:8000/v1
+export EDITH_BACKEND_API_KEY=local-key
 uv run ultron eval run -b gaia -m Qwen/Qwen3-8B --backend ultron-agent -n 25
 ```
 
@@ -586,8 +586,8 @@ Endpoint settings for the `hermes` and `openclaw` backends. Environment variable
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
-| `base_url` | str | `None` | OpenAI-compatible endpoint URL (env: `ULTRON_BACKEND_BASE_URL`) |
-| `api_key` | str | `None` | API key for the endpoint (env: `ULTRON_BACKEND_API_KEY`) |
+| `base_url` | str | `None` | OpenAI-compatible endpoint URL (env: `EDITH_BACKEND_BASE_URL`) |
+| `api_key` | str | `None` | API key for the endpoint (env: `EDITH_BACKEND_API_KEY`) |
 
 ### `[[models]]`
 
@@ -807,4 +807,4 @@ uv run python -m ultron.evals run -b supergpqa -m qwen3:8b -w 8 -n 500
 - [Telemetry & Traces](telemetry.md) — Record and analyze inference metrics from production use
 - [Agents](agents.md) — Configure the `OrchestratorAgent` used by `ultron-agent` backend
 - [Tools](tools.md) — Available tools for agent-backed evaluations
-- [Python SDK](python-sdk.md) — Programmatic access to Open Edith inference and agents
+- [Python SDK](python-sdk.md) — Programmatic access to Open EDITH inference and agents

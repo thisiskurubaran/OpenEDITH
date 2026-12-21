@@ -497,7 +497,7 @@ def gui(frontend_port: int, api_port: int, no_server: bool, no_browser: bool) ->
     """Start the browser-based graphical mode in the default browser.
 
     This command is intended for source checkouts. For an installed desktop
-    application, launch Open Edith from the operating system menu instead.
+    application, launch Open EDITH from the operating system menu instead.
     """
     console = Console(stderr=True)
     frontend = _frontend_dir()

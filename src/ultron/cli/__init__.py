@@ -35,7 +35,7 @@ def _should_skip_update_check(ctx: click.Context, argv: list[str]) -> bool:
 
 
 @click.group(
-    help="Open Edith: a local-first voice assistant for your PC (alias: ultron).",
+    help="Open EDITH: a local-first voice assistant for your PC (alias: ultron).",
     invoke_without_command=True,
 )
 @click.version_option(version=ultron.__version__)
@@ -48,7 +48,7 @@ def _should_skip_update_check(ctx: click.Context, argv: list[str]) -> bool:
     default=False,
     help=(
         "Bare ``ultron``: force interactive model list "
-        "(overrides ULTRON_SKIP_MODEL_PICK)."
+        "(overrides EDITH_SKIP_MODEL_PICK)."
     ),
 )
 @click.pass_context

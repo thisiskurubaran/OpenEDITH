@@ -157,7 +157,7 @@ def live() -> None:
     if code != 200:
         return
     try:
-        with urllib.request.urlopen(HUD + "/ultron", timeout=10) as r:
+        with urllib.request.urlopen(HUD + "/edith", timeout=10) as r:
             check("HUD :5174", r.status == 200)
     except OSError as e:
         check("HUD :5174", False, str(e))

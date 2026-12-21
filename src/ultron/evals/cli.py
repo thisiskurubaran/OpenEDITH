@@ -1217,7 +1217,7 @@ def main():
         "OpenAI-compatible endpoint for the model under eval. Required for "
         "hermes/openclaw; for ultron-direct/ultron-agent/terminalbench-native "
         "it bypasses engine discovery and targets this URL directly "
-        "(env: ULTRON_BACKEND_BASE_URL)."
+        "(env: EDITH_BACKEND_BASE_URL)."
     ),
 )
 @click.option(
@@ -1226,7 +1226,7 @@ def main():
     help=(
         "API key for the --base-url endpoint, sent as a Bearer token. "
         "Required for hermes/openclaw; optional for first-party backends "
-        "(env: ULTRON_BACKEND_API_KEY)."
+        "(env: EDITH_BACKEND_API_KEY)."
     ),
 )
 @click.option("-m", "--model", default=None, help="Model identifier")

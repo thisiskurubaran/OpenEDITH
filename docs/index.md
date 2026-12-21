@@ -1,5 +1,5 @@
 ---
-title: Open Edith
+title: Open EDITH
 description: A local-first voice assistant for your PC that answers only its owner
 search:
   boost: 2
@@ -7,15 +7,15 @@ hide:
   - navigation
 ---
 
-# Open Edith
+# Open EDITH
 
 <p class="hero-tagline">
 A local-first voice assistant for your PC that answers only its owner.
 </p>
 
-Open Edith listens for a wake word, answers out loud and runs tasks on your PC. The servers listen on `127.0.0.1` only, the voiceprint stays on your machine, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
+Open EDITH listens for a wake word, answers out loud and runs tasks on your PC. The servers listen on `127.0.0.1` only, the voiceprint stays on your machine, and the brain can be a free cloud model or a local [Ollama](https://ollama.com) model.
 
-It is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and the [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) framework. Most of these docs describe that framework, which Open Edith uses unchanged: engines, agents, tools, memory and learning.
+It is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) and the [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) framework. Most of these docs describe that framework, which Open EDITH uses unchanged: engines, agents, tools, memory and learning.
 
 <div class="grid cards" markdown>
 
@@ -59,7 +59,7 @@ It is built by Kurubaran Anandhan on top of [Open Ultron](https://github.com/cod
     uv run edith gui
     ```
 
-    Open <http://localhost:5173/ultron>. Setup asks you to read four short sentences and choose a PIN. See the [README](https://github.com/thisiskurubaran/OpenEDITH#quick-start) for model setup and the Windows desktop app.
+    Open <http://localhost:5173/edith>. Setup asks you to read four short sentences and choose a PIN. See the [README](https://github.com/thisiskurubaran/OpenEDITH#quick-start) for model setup and the Windows desktop app.
 
 === "Browser chat"
 

@@ -44,12 +44,12 @@ SR = 16000
 # Read-aloud lines for learning a voice, like phone assistants use.
 # Each includes the wake word, so the voiceprint knows how the owner says it.
 LINES = [
-    "Hey Edith, what's the weather like today?",
-    "Hey Edith, open my email and read the latest message.",
-    "Hey Edith, set a timer for ten minutes and remind me to stretch.",
+    "Hey EDITH, what's the weather like today?",
+    "Hey EDITH, open my email and read the latest message.",
+    "Hey EDITH, set a timer for ten minutes and remind me to stretch.",
 ]
 # Read once more after LINES: scored against the new voiceprint before it is saved.
-VERIFY_LINE = "Hey Edith, this is my voice, please remember it."
+VERIFY_LINE = "Hey EDITH, this is my voice, please remember it."
 # What a stranger hears after the wake word: short, polite, nothing personal.
 REFUSALS = (
     "Sorry, I only take requests from my owner.",

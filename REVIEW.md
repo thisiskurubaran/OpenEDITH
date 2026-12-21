@@ -1,6 +1,6 @@
 # Pull request review checklist
 
-For reviewers of Open Edith pull requests, people or AI. Open Edith is a local-first voice assistant built on the OpenJarvis framework: Python (FastAPI), Rust (PyO3) and TypeScript (React).
+For reviewers of Open EDITH pull requests, people or AI. Open EDITH is a local-first voice assistant built on the OpenJarvis framework: Python (FastAPI), Rust (PyO3) and TypeScript (React).
 
 ## Check
 

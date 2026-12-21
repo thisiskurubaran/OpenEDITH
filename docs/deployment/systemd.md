@@ -1,12 +1,12 @@
 # systemd Service (Linux)
 
-Open Edith includes a systemd unit file for running the API server as a managed background service on Linux. This provides automatic startup on boot, crash recovery, and integration with standard Linux service management tools.
+Open EDITH includes a systemd unit file for running the API server as a managed background service on Linux. This provides automatic startup on boot, crash recovery, and integration with standard Linux service management tools.
 
 ## Prerequisites
 
 Before installing the service, ensure that:
 
-1. Open Edith is installed in a virtual environment at `/opt/openjarvis/.venv` (or adjust paths accordingly).
+1. Open EDITH is installed in a virtual environment at `/opt/openjarvis/.venv` (or adjust paths accordingly).
 2. A dedicated `openjarvis` system user exists (recommended for security).
 3. An inference engine (such as Ollama) is running and accessible.
 
@@ -85,11 +85,11 @@ WantedBy=multi-user.target
 |--------------------|--------------------------------------------------------------------|-------------------------------------------------------------------------------------------------|
 | `Type`             | `simple`                                                           | The process started by `ExecStart` is the main service process. systemd considers the service started immediately. |
 | `User`             | `openjarvis`                                                       | Runs the server as the `openjarvis` user rather than root, limiting the blast radius of any security issue. |
-| `WorkingDirectory` | `/opt/openjarvis`                                                  | Sets the working directory for the process. This is where Open Edith looks for local files and writes data. |
+| `WorkingDirectory` | `/opt/openjarvis`                                                  | Sets the working directory for the process. This is where Open EDITH looks for local files and writes data. |
 | `ExecStart`        | `/opt/openjarvis/.venv/bin/ultron serve --host 0.0.0.0 --port 8000` | The command to start the server. Uses the full path to the `ultron` binary inside the virtual environment. |
 | `Restart`          | `on-failure`                                                       | Automatically restarts the service if it exits with a non-zero exit code. Does not restart on clean shutdown (`systemctl stop`). |
 | `RestartSec`       | `5`                                                                | Waits 5 seconds before attempting a restart, preventing rapid restart loops if the service crashes immediately on startup. |
-| `Environment`      | `HOME=/opt/openjarvis`                                             | Sets the `HOME` environment variable so Open Edith finds its configuration at `~/.openjarvis/config.toml` (resolving to `/opt/openjarvis/.openjarvis/config.toml`). |
+| `Environment`      | `HOME=/opt/openjarvis`                                             | Sets the `HOME` environment variable so Open EDITH finds its configuration at `~/.openjarvis/config.toml` (resolving to `/opt/openjarvis/.openjarvis/config.toml`). |
 
 ### `[Install]` Section
 
@@ -161,7 +161,7 @@ The server reads `~/.openjarvis/config.toml` on startup, where `~` resolves from
 
 ## Viewing Logs
 
-Open Edith logs are captured by journald. View them with `journalctl`:
+Open EDITH logs are captured by journald. View them with `journalctl`:
 
 ```bash
 # View all logs for the service
@@ -239,7 +239,7 @@ sudo systemctl restart openjarvis
 
 ## Running Alongside Ollama
 
-If Ollama is also managed via systemd, you can add an ordering dependency so the Open Edith service waits for Ollama to start:
+If Ollama is also managed via systemd, you can add an ordering dependency so the Open EDITH service waits for Ollama to start:
 
 ```ini
 [Unit]
@@ -250,8 +250,8 @@ Requires=ollama.service
 
 | Directive  | Description                                                              |
 |------------|--------------------------------------------------------------------------|
-| `After`    | Ensures Open Edith starts after Ollama.                                  |
-| `Requires` | If Ollama fails to start, Open Edith will not start either.              |
+| `After`    | Ensures Open EDITH starts after Ollama.                                  |
+| `Requires` | If Ollama fails to start, Open EDITH will not start either.              |
 
 !!! note
-    Use `Wants` instead of `Requires` if you want Open Edith to start even when Ollama is unavailable (for example, if you plan to start Ollama manually later).
+    Use `Wants` instead of `Requires` if you want Open EDITH to start even when Ollama is unavailable (for example, if you plan to start Ollama manually later).

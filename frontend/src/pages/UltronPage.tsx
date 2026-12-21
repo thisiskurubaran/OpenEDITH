@@ -457,7 +457,7 @@ export function UltronPage() {
       return next;
     });
 
-  // Ultron's look (orb or humanoid) is saved on the server, so a voice command, this panel and the
+  // EDITH's look (glasses, stored as 'orb', or avatar, stored as 'humanoid') is saved on the server, so a voice command, this panel and the
   // Settings page agree. It is kept apart from the orb settings: switching must not restart the mic loop.
   const [look, setLookState] = useState<Look>('orb');
   const lookRef = useRef<Look>('orb');
@@ -467,34 +467,6 @@ export function UltronPage() {
     fetch(`${hub()}/v1/ultron/sentinel?on=${v === 'humanoid'}`, { method: 'POST', headers: authHeaders() }).catch(() => undefined);
   };
 
-  // The humanoid follows this window's voice, or the desktop app's wake-word voice when this window is idle.
-  // It runs from the other local host name, so the browser gives it its own process: its heavy start-up
-  // and rendering never stall this window.
-  const humanoidRef = useRef<HTMLIFrameElement>(null);
-  // Phone: same origin is fine (the sandbox already gives the frame an opaque origin).
-  const humanoidOrigin = onPhone() ? '' : `${location.protocol}//${location.hostname === 'localhost' ? '127.0.0.1' : 'localhost'}:${location.port}`;
-  useEffect(() => {
-    if (look !== 'humanoid') return;
-    const DESKTOP: Record<string, string> = { hearing: 'listening', follow: 'listening', thinking: 'thinking', speaking: 'speaking' };
-    let desktop = 'idle';
-    let sent = '';
-    const push = (force = false) => {
-      const p = phaseRef.current;
-      const state = p !== 'idle' ? p : desktop;
-      if (state !== sent || force) {
-        sent = state;
-        humanoidRef.current?.contentWindow?.postMessage({ state }, '*'); // sandboxed: no origin to name; it only carries a state
-      }
-    };
-    const fast = setInterval(push, 150);
-    const slow = setInterval(() => {
-      fetch(hub() + '/v1/ultron/presence', { headers: authHeaders() })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { desktop = DESKTOP[d?.state] ?? 'idle'; push(true); })
-        .catch(() => undefined);
-    }, 700);
-    return () => { clearInterval(fast); clearInterval(slow); };
-  }, [look, humanoidOrigin]);
   // Which side panels are folded away, remembered between visits.
   const [folded, setFolded] = useState<Record<string, boolean>>(() => {
     try { return JSON.parse(localStorage.getItem('ultron.folded') || '{}'); } catch { return {}; }
@@ -1362,7 +1334,7 @@ export function UltronPage() {
       if (canvas.width !== Math.round(size * dpr)) {
         canvas.width = canvas.height = Math.round(size * dpr);
       }
-      // Hidden orb (glasses or humanoid look): voice detection above still ran; skip drawing.
+      // Hidden orb (glasses or avatar look): voice detection above still ran; skip drawing.
       if (!size) return;
 
       if (orb && !orb.contextLost && lookRef.current !== 'humanoid') {
@@ -1461,13 +1433,6 @@ export function UltronPage() {
             ))}
         </div>
       )}
-      {look === 'humanoid' && (
-        <div className="jv-humanoid" aria-hidden>
-          <iframe ref={humanoidRef} src={`${humanoidOrigin}/sentinel/index.html`} title="Edith humanoid" tabIndex={-1}
-            // its own opaque origin: code it loads from the CDN can never call Ultron's API
-            sandbox="allow-scripts" />
-        </div>
-      )}
       <style>{CSS}</style>
       <div className="jv-grid" aria-hidden />
       {/* Credit on every launch and in every screen recording */}
@@ -1484,7 +1449,7 @@ export function UltronPage() {
             {link === 'pc' ? 'Neural interface · online' : link === 'synced' ? 'Phone · linked to PC' : 'Phone · standalone'}
           </div>
           <a className="jv-credit" href={`https://${REPO}`} target="_blank" rel="noopener noreferrer">
-            Open Edith · {REPO}
+            Open EDITH · {REPO}
           </a>
         </div>
         <div className="jv-top-right">
@@ -1497,11 +1462,11 @@ export function UltronPage() {
             onClick={() => setVision((v) => !v)}
             aria-label={vision ? 'Exit vision mode' : 'Vision mode'}
             aria-pressed={vision}
-            title="Vision mode: show Edith anything through your webcam"
+            title="Vision mode: show EDITH anything through your webcam"
           >
             <Eye size={18} />
           </button>
-          <button className="jv-icon" onClick={openActions} aria-label="Activity log" title="Everything Edith did">
+          <button className="jv-icon" onClick={openActions} aria-label="Activity log" title="Everything EDITH did">
             <History size={18} />
           </button>
           <button className="jv-icon" onClick={() => setShowSettings(true)} aria-label="Settings">
@@ -1532,7 +1497,7 @@ export function UltronPage() {
             {!log.some((l) => l.role !== 'system') && <p className="jv-hint">{transcriptStandbyHint(!!settings.autoListen, !!settings.wakeWord)}</p>}
             {log.map((l, i) => (l.role !== 'system' || isIgnoredNote(l.text)) && (
               <p key={i} className={`jv-line jv-${l.role}`}>
-                <b>{l.role === 'user' ? 'You' : l.role === 'ultron' ? 'Edith' : 'System'}</b>
+                <b>{l.role === 'user' ? 'You' : l.role === 'ultron' ? 'EDITH' : 'System'}</b>
                 {l.text || <span className="jv-dots" aria-label="thinking">···</span>}
               </p>
             ))}
@@ -1542,7 +1507,7 @@ export function UltronPage() {
 
         <div className="jv-core-wrap">
           <button className="jv-core" onClick={onCore} aria-label={phase === 'idle' ? 'Start listening' : phase === 'listening' ? 'Stop listening' : 'Interrupt'}>
-            <Specs phase={phase} level={levelRef} activity={orbRef} time={now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} />
+            <Specs phase={phase} level={levelRef} activity={orbRef} time={now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} avatar={look === 'humanoid'} />
             <svg viewBox="0 0 400 400" className="jv-rings" aria-hidden>
               <g className="r1"><circle cx="200" cy="200" r="192" strokeWidth="9" strokeDasharray="1.4 5.3" opacity=".55" /></g>
               <g className="r1"><circle cx="200" cy="200" r="192" strokeWidth="16" strokeDasharray="2.5 98" /></g>
@@ -1579,7 +1544,7 @@ export function UltronPage() {
                 className={`jv-vis-pill ${pilot ? 'jv-on' : ''}`}
                 onClick={togglePilot}
                 aria-pressed={!!pilot}
-                title="Pilot mode: tell Edith what to do and it drives your mouse and keyboard. Esc twice stops it."
+                title="Pilot mode: tell EDITH what to do and it drives your mouse and keyboard. Esc twice stops it."
               >
                 <Crosshair size={16} aria-hidden /> {pilot ? `Pilot · ${pilot.slice(0, 28)}` : 'Pilot mode'}
               </button>
@@ -1630,7 +1595,7 @@ export function UltronPage() {
             <dt>Ears</dt>
             <dd>{settings.ears === 'browser' ? `Browser · ${settings.lang}` : 'Whisper · local'}</dd>
             <dt>Voice</dt>
-            <dd>{settings.engine === 'ultron' ? 'Edith' : settings.engine === 'browser' ? pickBrowserVoice(settings.browserVoice)?.name.replace(/^Microsoft /, '') || 'Browser' : `Kokoro · ${settings.kokoroVoice}`}</dd>
+            <dd>{settings.engine === 'ultron' ? 'EDITH' : settings.engine === 'browser' ? pickBrowserVoice(settings.browserVoice)?.name.replace(/^Microsoft /, '') || 'Browser' : `Kokoro · ${settings.kokoroVoice}`}</dd>
             <dt>Uptime</dt>
             <dd>{stats ? uptime(stats.uptime_s) : 'connecting…'}</dd>
           </dl>
@@ -1638,7 +1603,7 @@ export function UltronPage() {
           </div>
         </aside>
 
-        <aside className={`jv-panel jv-now ${folded.now ? 'jv-folded' : ''}`} aria-label="What Edith is doing" aria-live="polite">
+        <aside className={`jv-panel jv-now ${folded.now ? 'jv-folded' : ''}`} aria-label="What EDITH is doing" aria-live="polite">
           <button className="jv-fold" onClick={() => fold('now')} aria-expanded={!folded.now}>
             <h2>Now</h2>
             <span className="jv-sum"><span className={`jv-pulse jv-pulse-${phase}`} />{statusText}</span>
@@ -1727,7 +1692,7 @@ export function UltronPage() {
         <button type="button" className={`jv-mic ${listening ? 'on' : ''}`} onClick={onCore} aria-label={listening ? 'Stop listening' : 'Start listening'}>
           {phase === 'speaking' || phase === 'thinking' ? <Square size={18} /> : listening ? <Mic size={20} /> : <MicOff size={20} />}
         </button>
-        <label className="sr-only" htmlFor="jv-input">Message Edith</label>
+        <label className="sr-only" htmlFor="jv-input">Message EDITH</label>
         <input id="jv-input" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type a command…" autoComplete="off" />
         <button type="submit" className="jv-icon" aria-label="Send" disabled={!draft.trim()}>
           <Send size={18} />
@@ -1743,7 +1708,7 @@ export function UltronPage() {
                 <X size={18} />
               </button>
             </div>
-            <p className="jv-hint">Every tool Edith used, newest first. Secrets and codes are hidden.</p>
+            <p className="jv-hint">Every tool EDITH used, newest first. Secrets and codes are hidden.</p>
             {actions.length === 0 && <p className="jv-hint">Nothing yet.</p>}
             <ol>
               {actions.map((a, i) => (
@@ -1788,7 +1753,7 @@ export function UltronPage() {
       )}
       {showSettings && (
         <div className="jv-scrim" onClick={() => setShowSettings(false)}>
-          <aside className="jv-drawer" role="dialog" aria-label="Edith settings" onClick={(e) => e.stopPropagation()}>
+          <aside className="jv-drawer" role="dialog" aria-label="EDITH settings" onClick={(e) => e.stopPropagation()}>
             <div className="jv-drawer-head">
               <h2>Settings</h2>
               <button className="jv-icon" onClick={() => setShowSettings(false)} aria-label="Close settings">
@@ -1815,8 +1780,8 @@ export function UltronPage() {
             <label>
               Look
               <select value={look} onChange={(e) => setLook(e.target.value as Look)}>
-                <option value="orb">Orb</option>
-                <option value="humanoid">Humanoid (Sentinel hologram, full screen)</option>
+                <option value="orb">Glasses</option>
+                <option value="humanoid">Avatar (head and shoulders)</option>
               </select>
             </label>
 
@@ -1850,7 +1815,7 @@ export function UltronPage() {
                 <option value="en-IN">English (India)</option>
                 <option value="en-GB">English (UK)</option>
                 <option value="en-US">English (US)</option>
-                <option value="hi-IN">Hindi (Edith replies in Hindi)</option>
+                <option value="hi-IN">Hindi (EDITH replies in Hindi)</option>
                 <option value="pt-BR">Português (Brasil)</option>
               </select>
             </label>
@@ -1858,7 +1823,7 @@ export function UltronPage() {
             <label>
               Voice engine
               <select value={settings.engine} onChange={(e) => update({ engine: e.target.value as Settings['engine'] })}>
-                <option value="ultron">Edith (deep, metallic)</option>
+                <option value="ultron">EDITH (deep, metallic)</option>
                 <option value="browser">Instant (browser neural voices)</option>
                 <option value="kokoro">Kokoro (local, ~3 s per sentence)</option>
               </select>
@@ -1905,7 +1870,7 @@ export function UltronPage() {
             </label>
 
             <label>
-              Edith calls you
+              EDITH calls you
               <input value={settings.callMe} onChange={(e) => update({ callMe: e.target.value })} placeholder="sir" />
             </label>
 
@@ -1915,13 +1880,13 @@ export function UltronPage() {
             </label>
 
             <label>
-              Pause before Edith answers <output>{(settings.pauseMs / 1000).toFixed(1)} s</output>
+              Pause before EDITH answers <output>{(settings.pauseMs / 1000).toFixed(1)} s</output>
               <input type="range" min="800" max="3000" step="100" value={settings.pauseMs} onChange={(e) => update({ pauseMs: Number(e.target.value) })} />
             </label>
 
             <label className="jv-check">
               <input type="checkbox" checked={settings.bargeIn} onChange={(e) => update({ bargeIn: e.target.checked })} />
-              Interrupt Edith by talking over it (best with headphones)
+              Interrupt EDITH by talking over it (best with headphones)
             </label>
 
             <label>
@@ -1953,11 +1918,11 @@ export function UltronPage() {
               <legend>Owner lock</legend>
               <label className="jv-check">
                 <input type="checkbox" checked={locked} onChange={(e) => toggleOwner(e.target.checked)} />
-                Lock this Edith to me
+                Lock this EDITH to me
               </label>
               <p className="jv-hint">
-                On, only this window can change or restart Edith. A copied build has no key, so it
-                can’t claim to be yours. Off, Edith runs open for anyone.
+                On, only this window can change or restart EDITH. A copied build has no key, so it
+                can’t claim to be yours. Off, EDITH runs open for anyone.
               </p>
             </fieldset>
             <fieldset>
@@ -2155,6 +2120,18 @@ const CSS = `
 .jv-specs[data-state=tool] .rim{opacity:1;stroke-width:2;stroke-dasharray:14 10;animation:jv-wave 1s linear infinite}
 .jv-specs:is([data-state=wake],[data-state=success]) .lens{fill:#3dc5ff55}
 .jv-specs[data-state=error]{stroke:#ff4d4d;filter:drop-shadow(0 0 8px #ff4d4d88)}
+.jv-avatar{stroke-width:5;filter:drop-shadow(0 0 10px #3dc5ff88)}
+.jv-avatar .figure{stroke-width:3.5}
+.jv-avatar .head{fill:#3dc5ff0a}
+.jv-avatar .hair{fill:#3dc5ff22}
+.jv-avatar .faint{opacity:.5}
+.jv-avatar .rim{stroke-width:2}
+.jv-avatar .wave,.jv-avatar .scan{stroke-width:3.5}
+.jv-avatar text{font-size:15px}
+.jv-avatar .core{fill:#3dc5ff;opacity:.45}
+.jv-avatar[data-state=speak] .core{animation:jv-pulse .6s ease-in-out infinite alternate}
+.jv-avatar[data-state=error] .core{fill:#ff4d4d}
+@keyframes jv-pulse{to{opacity:1}}
 @keyframes jv-boot{from{opacity:0;transform:scale(.85)}}
 @keyframes jv-wave{to{stroke-dashoffset:-48}}
 @keyframes jv-scan{to{transform:translateY(62px)}}
@@ -2164,14 +2141,13 @@ const CSS = `
 .jv-rings{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--acc);overflow:visible;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc) 55%,transparent))}
 .jv-rings g{transform-origin:200px 200px;will-change:transform}
 .jv-canvas{position:absolute;inset:0;width:100%;height:100%}
-.jv-humanoid{position:absolute;inset:0;z-index:0;pointer-events:none}
 .jv-mode-pills{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .jv-vis-pill{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:999px;border:1px solid var(--acc);
   background:rgba(0,0,0,.45);color:#fff;font:600 13px/1 inherit;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}
 .jv-vis-pill:hover,.jv-vis-pill.jv-on{background:var(--acc);box-shadow:0 0 18px var(--acc)}
 .jv-icon-on{color:#fff;background:var(--acc)}
 .jv-vision-full{background:transparent}
-.jv-vision-full .jv-grid,.jv-vision-full .jv-humanoid{display:none}
+.jv-vision-full .jv-grid{display:none}
 .jv-vision-full .jv-stage{pointer-events:none}
 .jv-vision-full .jv-stage>*{pointer-events:auto}
 .jv-vision-full .jv-core,.jv-vision-full .jv-panel,.jv-vision-full .jv-right,.jv-vision-full .jv-live,.jv-vision-full .jv-credit,.jv-vision-full .jv-sub{display:none}
@@ -2183,13 +2159,6 @@ const CSS = `
 .jv-cap{margin:0;padding:8px 14px;border-radius:12px;background:rgba(0,0,0,.62);color:#fff;font-size:17px;line-height:1.4;
   max-height:5.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .jv-cap-user{font-size:14px;color:rgba(255,255,255,.75)}
-.jv-humanoid iframe{width:100%;height:100%;border:0;display:block}
-.jv-look-humanoid .jv-grid{display:none}
-.jv-look-humanoid .jv-core{display:none}
-
-.jv-look-humanoid .jv-core-wrap{align-self:end;margin-bottom:6px}
-
-.jv-look-humanoid{background:#010203;--panel:rgba(2,8,10,.28)}
 .jv-top,.jv-stage,.jv-bar{z-index:1}
 .jv-fold{display:flex;align-items:center;gap:10px;width:100%;min-height:28px;padding:0;border:0;background:none;color:var(--acc);cursor:pointer;font:inherit;text-align:left}
 .jv-fold h2{margin:0!important}

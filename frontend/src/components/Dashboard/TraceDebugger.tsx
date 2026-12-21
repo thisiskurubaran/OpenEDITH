@@ -165,7 +165,7 @@ export function TraceDebugger() {
 
       {traces.length === 0 ? (
         <div className="h-48 flex items-center justify-center text-sm" style={{ color: 'var(--color-text-tertiary)' }}>
-          No traces yet. Start making queries to see them here.
+          No traces yet. Ask something and its steps show up here.
         </div>
       ) : (
         <div className="flex gap-4 h-80">

@@ -39,6 +39,7 @@ import numpy as np
 
 from ultron import voice_id, voice_lock, wake
 from ultron.core.paths import get_config_dir
+from ultron.edith_env import apply_edith_names
 
 ROOT = Path(__file__).resolve().parents[2]
 HOME_DIR = get_config_dir()
@@ -46,7 +47,7 @@ KEYS = HOME_DIR / "cloud-keys.env"
 SETTINGS = HOME_DIR / "desktop.json"
 API = "http://127.0.0.1:8000"
 HUD_PORT = 5173  # ensure_services moves API/HUD to free ports if other apps hold these
-HUD = "http://localhost:5173/ultron"  # vite binds IPv6 localhost; 127.0.0.1 gives a network error
+HUD = "http://localhost:5173/edith"  # vite binds IPv6 localhost; 127.0.0.1 gives a network error
 SR = 16000
 CHUNK = 1280  # 80 ms, openWakeWord's frame size
 NOWIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -120,6 +121,7 @@ def load_env() -> None:
                     os.environ[k.strip()] = v.strip()
     except OSError:
         log.warning("No key file at %s", KEYS)
+    apply_edith_names()
 
 
 def _port_open(port: int) -> bool:
@@ -147,7 +149,7 @@ def _is_ultron(port: int) -> bool:
 
 
 # Window titles of the HUD: "Edith", or "Ultron" from before the rename.
-HUD_TITLES = ("Edith", "Ultron")
+HUD_TITLES = ("EDITH", "Edith", "Ultron")
 
 
 def _is_hud(port: int) -> bool:
@@ -204,7 +206,7 @@ def ensure_services() -> None:
     port = _api_port()
     API = f"http://127.0.0.1:{port}"
     HUD_PORT = _pick_port(5173, _is_hud, "ULTRON_HUD_PORT")
-    HUD = f"http://localhost:{HUD_PORT}/ultron"
+    HUD = f"http://localhost:{HUD_PORT}/edith"
     if (port, HUD_PORT) != (8000, 5173):
         log.info(
             "Default ports are used by another app; Ultron uses API %d, HUD %d",
@@ -899,7 +901,7 @@ def open_hud() -> None:
             port = next((p for p in ports if _is_hud(p)), None)
             if port:
                 url = (
-                    f"http://localhost:{port}/ultron?app=1"  # app=1: the page can float
+                    f"http://localhost:{port}/edith?app=1"  # app=1: the page can float
                 )
                 break
             time.sleep(1)
@@ -1069,7 +1071,7 @@ class Widget:
         threading.Thread(target=render, daemon=True, name="ultron-orb").start()
         self._pill_init(tk, sw)
         self.menu = tk.Menu(self.win, tearoff=0)
-        self.menu.add_command(label="Open Edith", command=open_hud)
+        self.menu.add_command(label="Open EDITH", command=open_hud)
         self.menu.add_command(label="Hide this widget", command=app.toggle_widget)
         for ev, fn in (
             ("<ButtonPress-1>", self._down),
@@ -1192,14 +1194,14 @@ class UltronApp:
         "starting": (110, 110, 110),
     }
     TIPS = {
-        "idle": 'Edith: say "Hey Edith"',
-        "follow": "Edith: listening for your follow-up",
-        "hearing": "Edith: hearing you",
-        "thinking": "Edith: thinking",
-        "speaking": "Edith: speaking",
-        "paused": "Edith: microphone off",
-        "error": "Edith: microphone problem (see desktop.log)",
-        "starting": "Edith: starting up",
+        "idle": 'EDITH: say "Hey EDITH"',
+        "follow": "EDITH: listening for your follow-up",
+        "hearing": "EDITH: hearing you",
+        "thinking": "EDITH: thinking",
+        "speaking": "EDITH: speaking",
+        "paused": "EDITH: microphone off",
+        "error": "EDITH: microphone problem (see desktop.log)",
+        "starting": "EDITH: starting up",
     }
 
     def __init__(self):
@@ -1258,7 +1260,7 @@ class UltronApp:
                     ):  # don't read out stale reminders
                         self.mouth.say(_persona(ev["text"]))
                         if self.icon is not None:
-                            self.icon.notify(ev["text"][:250], "Edith")
+                            self.icon.notify(ev["text"][:250], "EDITH")
             except Exception:
                 pass
             # the float and Pilot's pill follow quickly
@@ -1322,7 +1324,7 @@ class UltronApp:
                 checked=lambda _i: self.s.get("widget", True),
             ),
             Item(
-                'Listening ("Hey Edith")',
+                'Listening ("Hey EDITH")',
                 self._toggle("listening"),
                 checked=lambda _i: self.s["listening"],
             ),

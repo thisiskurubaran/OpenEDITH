@@ -1,4 +1,5 @@
-import { Sparkles, MessageSquare, ArrowRight } from 'lucide-react';
+import { MessageSquare, ArrowRight } from 'lucide-react';
+import { EdithLogo } from '../EdithLogo';
 import { SOURCE_CATALOG } from '../../types/connectors';
 
 // ---------------------------------------------------------------------------
@@ -102,7 +103,7 @@ export function ReadyScreen({
         className="w-20 h-20 rounded-2xl flex items-center justify-center"
         style={{ background: 'var(--color-accent-subtle)', color: 'var(--color-accent)' }}
       >
-        <Sparkles size={36} />
+        <EdithLogo size={44} />
       </div>
 
       {/* Headline */}
