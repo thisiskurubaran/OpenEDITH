@@ -62,3 +62,49 @@ def test_server_model_keeps_explicit_cli_model() -> None:
     )
 
     assert model == "explicit-model"
+
+
+NVIDIA_LIST = [
+    "bigcode/starcoder2-15b",
+    "fastino/gliner2-pii",
+    "google/gemma-3-12b-it",
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+]
+
+
+def _unconfigured() -> UltronConfig:
+    cfg = UltronConfig()
+    cfg.server.model = ""
+    cfg.intelligence.default_model = ""
+    cfg.intelligence.fallback_model = ""
+    return cfg
+
+
+def test_unconfigured_server_uses_the_voice_assistants_model(monkeypatch) -> None:
+    monkeypatch.setenv("ULTRON_PROVIDER", "nvidia")
+    monkeypatch.delenv("ULTRON_BRAIN_MODEL", raising=False)
+
+    model = _resolve_server_model(
+        None,
+        config=_unconfigured(),
+        engine_name="nim",
+        engine=_FakeEngine(NVIDIA_LIST),
+        all_models={},
+    )
+
+    assert model == "nvidia/nemotron-3.5-lightning-30b-a3b"
+
+
+def test_unconfigured_server_skips_models_that_cannot_chat(monkeypatch) -> None:
+    monkeypatch.delenv("ULTRON_PROVIDER", raising=False)
+    monkeypatch.delenv("ULTRON_BRAIN_MODEL", raising=False)
+
+    model = _resolve_server_model(
+        None,
+        config=_unconfigured(),
+        engine_name="nim",
+        engine=_FakeEngine(NVIDIA_LIST),
+        all_models={},
+    )
+
+    assert model == "google/gemma-3-12b-it"

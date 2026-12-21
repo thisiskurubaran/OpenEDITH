@@ -9,11 +9,14 @@ use tokio::sync::Mutex;
 const OLLAMA_PORT: u16 = 11434;
 const ULTRON_PORT: u16 = 8000;
 #[cfg(not(all(target_os = "windows", target_arch = "aarch64")))]
+// Plain `uv sync` removes every package it is not given, which took out the
+// voice, wake word, tray and browser packages the EDITH installer adds (and a
+// developer's test tools). --inexact keeps them; the list adds the installer's.
 const DESKTOP_UV_SYNC_COMMAND: &str =
-    "uv sync --extra desktop --extra inference-cloud --extra inference-google --group desktop-native";
+    "uv sync --inexact --extra desktop --extra voice --extra ultron-desktop --extra browser --extra inference-cloud --extra inference-google --group desktop-native";
 #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
 const DESKTOP_UV_SYNC_COMMAND: &str =
-    "uv sync --python cpython-3.12-windows-x86_64-none --extra desktop --extra inference-cloud --extra inference-google --group desktop-native";
+    "uv sync --inexact --python cpython-3.12-windows-x86_64-none --extra desktop --extra inference-cloud --extra inference-google --group desktop-native";
 
 /// Small, fast model used when startup needs a default Ollama tag.
 const STARTUP_MODEL: &str = "qwen3.5:4b";
@@ -181,6 +184,57 @@ fn boot_plan(cfg: &InferenceConfig, ram_gb: f64) -> BootPlan {
     }
 }
 
+/// Arguments for `uv`, taken from DESKTOP_UV_SYNC_COMMAND without its `uv`.
+fn desktop_uv_sync_args() -> Vec<&'static str> {
+    DESKTOP_UV_SYNC_COMMAND.split_whitespace().skip(1).collect()
+}
+
+/// The serve plan when the keys file names a provider: no Ollama, no download,
+/// and no engine or model flags, so the server picks them from the keys file.
+fn keys_file_plan() -> BootPlan {
+    BootPlan {
+        launch_ollama: false,
+        model_to_pull: None,
+        engine_host: None,
+        serve_args: Vec::new(),
+    }
+}
+
+/// The provider the EDITH keys file (~/.openjarvis/cloud-keys.env) names, if any.
+fn keys_file_provider() -> Option<String> {
+    let home = std::env::var("OPENJARVIS_HOME")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|_| std::path::PathBuf::from(home_dir()).join(".openjarvis"));
+    let text = std::fs::read_to_string(home.join("cloud-keys.env")).ok()?;
+    provider_from_keys(&text)
+}
+
+/// `EDITH_PROVIDER` wins over the older `ULTRON_PROVIDER`, as in the server.
+/// Pure: file text in, lowercase provider out.
+fn provider_from_keys(text: &str) -> Option<String> {
+    let mut edith = None;
+    let mut ultron = None;
+    for line in text.lines() {
+        let line = line.trim();
+        if line.starts_with('#') {
+            continue;
+        }
+        let Some((name, value)) = line.split_once('=') else {
+            continue;
+        };
+        let value = value.trim().trim_matches(|c| c == '"' || c == '\'').trim();
+        if value.is_empty() {
+            continue;
+        }
+        match name.trim().strip_prefix("export ").unwrap_or(name.trim()) {
+            "EDITH_PROVIDER" => edith = Some(value.to_lowercase()),
+            "ULTRON_PROVIDER" => ultron = Some(value.to_lowercase()),
+            _ => {}
+        }
+    }
+    edith.or(ultron)
+}
+
 /// Get the user home directory, handling both Unix (HOME) and Windows (USERPROFILE).
 fn home_dir() -> String {
     std::env::var("HOME")
@@ -307,6 +361,11 @@ fn find_project_root() -> Option<std::path::PathBuf> {
     // 3. Fallback: well-known direct paths
     let home = home_dir();
     let direct = [
+        // Where the EDITH installer puts the source (scripts/install/install.sh).
+        format!("{home}/.openjarvis/src"),
+        format!("{home}/OpenEDITH"),
+        format!("{home}/Desktop/OpenEDITH"),
+        format!("{home}/Documents/OpenEDITH"),
         format!("{home}/OpenUltron"),
         format!("{home}/projects/hazy/OpenUltron"),
         format!("{home}/projects/OpenUltron"),
@@ -346,9 +405,11 @@ fn find_project_root() -> Option<std::path::PathBuf> {
         let parent_path = std::path::PathBuf::from(parent);
         if let Ok(entries) = std::fs::read_dir(&parent_path) {
             for entry in entries.flatten() {
-                let candidate = entry.path().join("OpenUltron");
-                if candidate.join("pyproject.toml").exists() {
-                    return Some(candidate);
+                for name in ["OpenEDITH", "OpenUltron"] {
+                    let candidate = entry.path().join(name);
+                    if candidate.join("pyproject.toml").exists() {
+                        return Some(candidate);
+                    }
                 }
                 // Also check if the entry itself is OpenUltron (case-insensitive match)
                 if let Some(name) = entry.file_name().to_str() {
@@ -504,7 +565,7 @@ impl Default for SetupStatus {
     fn default() -> Self {
         Self {
             phase: "awaiting_source".into(),
-            detail: "Choose where OpenUltron should run models.".into(),
+            detail: "Choose where EDITH should run models.".into(),
             ollama_ready: false,
             server_ready: false,
             model_ready: false,
@@ -894,7 +955,7 @@ fn prepare_subprocess_for_appimage(cmd: &mut tokio::process::Command) {
 fn format_uv_sync_spawn_error(root: &std::path::Path, uv_bin: &str, err: &str) -> String {
     format!(
         "Could not run `uv sync`: {}. Verify uv is installed at \
-         `{}` and the OpenUltron repo is at `{}`.",
+         `{}` and the Open EDITH source is at `{}`.",
         err,
         uv_bin,
         root.display(),
@@ -1029,7 +1090,7 @@ fn port_owner_hint() -> String {
 fn format_port_unavailable(port: u16, reason: &str) -> String {
     format!(
         "Port {} is not available: {}. Stop the process using that port or \
-         change the OpenUltron port, then relaunch.\n\nTo identify it:\n  {}",
+         change the EDITH port, then relaunch.\n\nTo identify it:\n  {}",
         port,
         reason,
         port_owner_hint(),
@@ -1051,15 +1112,32 @@ fn check_ultron_port_available() -> Result<(), String> {
 // ---------------------------------------------------------------------------
 
 async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
+    // A provider named in the EDITH keys file (EDITH_PROVIDER=nvidia, ...) is
+    // the user's choice already made: start `ultron serve` as `edith gui`
+    // does, which reads the same file. Never start Ollama or download a model.
+    let keys_provider = keys_file_provider();
     // Never infer consent from a missing or malformed config. A fresh desktop
     // install must persist an explicit source choice before this function can
     // launch Ollama, contact a custom endpoint, or download a model.
-    let Some(mut cfg) = read_configured_inference_config() else {
+    let configured = if keys_provider.is_some() {
+        Some(InferenceConfig {
+            kind: SourceKind::Custom,
+            confirmed: true,
+            ..Default::default()
+        })
+    } else {
+        read_configured_inference_config()
+    };
+    let Some(mut cfg) = configured else {
         *status.lock().await = SetupStatus::default();
         return;
     };
     let mut pending_rollback = PendingInferenceRollback::new(&cfg);
-    let plan = boot_plan(&cfg, total_ram_gb());
+    let plan = if keys_provider.is_some() {
+        keys_file_plan()
+    } else {
+        boot_plan(&cfg, total_ram_gb())
+    };
     {
         let mut s = status.lock().await;
         *s = SetupStatus::starting(&cfg);
@@ -1197,6 +1275,11 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.model_ready = true;
             s.detail = "Model ready.".into();
         }
+    } else if let Some(provider) = &keys_provider {
+        let mut s = status.lock().await;
+        s.ollama_ready = true;
+        s.model_ready = true;
+        s.detail = format!("Using {} from your keys file.", provider);
     } else {
         // Custom OpenAI-compatible endpoint: never start Ollama, never download.
         let host = plan
@@ -1296,14 +1379,14 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             return;
         }
 
-        let target_path = std::path::PathBuf::from(home_dir()).join("OpenUltron");
+        let target_path = std::path::PathBuf::from(home_dir()).join("OpenEDITH");
         let clone_target = target_path.display().to_string();
 
         // If the directory exists but is not a valid project, don't overwrite
         if target_path.exists() && !target_path.join("pyproject.toml").exists() {
             let mut s = status.lock().await;
             s.error = Some(format!(
-                "{} exists but is not a valid OpenUltron project. \
+                "{} exists but is not a valid Open EDITH project. \
                  Remove it and relaunch, or set OPENJARVIS_ROOT to the correct path.",
                 clone_target,
             ));
@@ -1312,7 +1395,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
 
         {
             let mut s = status.lock().await;
-            s.detail = "Downloading OpenUltron (first launch)...".into();
+            s.detail = "Downloading Open EDITH (first launch)...".into();
         }
 
         let mut clone_cmd = tokio::process::Command::new(&git_bin);
@@ -1338,7 +1421,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                     let stderr = String::from_utf8_lossy(&output.stderr);
                     let mut s = status.lock().await;
                     s.error = Some(format!(
-                        "Failed to download OpenUltron: {}. \
+                        "Failed to download Open EDITH: {}. \
                          Clone manually: git clone https://github.com/thisiskurubaran/OpenEDITH.git {}",
                         stderr.trim(),
                         clone_target,
@@ -1348,7 +1431,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                 Err(e) => {
                     let mut s = status.lock().await;
                     s.error = Some(format!(
-                        "Failed to download OpenUltron: {}. \
+                        "Failed to download Open EDITH: {}. \
                          Clone manually: git clone https://github.com/thisiskurubaran/OpenEDITH.git {}",
                         e, clone_target,
                     ));
@@ -1426,7 +1509,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                         Ok(true) => {
                             let mut s = status.lock().await;
                             s.error = Some(format!(
-                                "An API server is already running on port {}, but OpenUltron cannot securely apply your new inference API key to a server it did not start. Stop that server, then try setup again.",
+                                "An API server is already running on port {}, but EDITH cannot securely apply your new inference API key to a server it did not start. Stop that server, then try setup again.",
                                 ULTRON_PORT,
                             ));
                             return;
@@ -1479,7 +1562,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                 s.error = Some(format!(
                     "Port {} is already in use by another service (it answered \
                      /health with HTTP {}). Stop that service or change the \
-                     OpenUltron port, then relaunch.\n\nTo identify it:\n  {}",
+                     EDITH port, then relaunch.\n\nTo identify it:\n  {}",
                     ULTRON_PORT,
                     resp.status(),
                     port_owner_hint(),
@@ -1527,19 +1610,11 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
     }
     let mut sync_cmd = tokio::process::Command::new(&uv_bin);
     sync_cmd
-        .args([
-            "sync",
-            "--extra",
-            "desktop",
-            "--extra",
-            "inference-cloud",
-            "--extra",
-            "inference-google",
-            // openjarvis_rust lives in a uv dependency group (not the published
-            // `desktop` extra) so pip installs from PyPI don't require it (#584).
-            "--group",
-            "desktop-native",
-        ])
+        // The same command the error message tells the user to run, so the two
+        // cannot drift. openjarvis_rust lives in the `desktop-native` uv group
+        // (not the published `desktop` extra) so pip installs from PyPI don't
+        // require it (#584).
+        .args(desktop_uv_sync_args())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::piped())
         .current_dir(root);
@@ -1636,7 +1711,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             let mut s = status.lock().await;
             s.error = Some(format!(
                 "Could not start ultron server: {}. \
-                 Make sure uv is installed (https://astral.sh/uv) and the OpenUltron repo is cloned at {}",
+                 Make sure uv is installed (https://astral.sh/uv) and the Open EDITH source is at {}",
                 e,
                 root.display(),
             ));
@@ -1650,7 +1725,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
         UltronStartResult::ServiceUnavailable(body) => {
             let mut s = status.lock().await;
             s.error = Some(format!(
-                "Ultron server is running but the inference engine is not available \
+                "EDITH server is running but the inference engine is not available \
                  (HTTP 503). This usually means the configured model couldn't be loaded.\n\n\
                  Check the server logs, or run 'uv run ultron serve --port {}{}' \
                  from {} to see the engine error.\n\n\
@@ -1678,10 +1753,10 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             let mut s = status.lock().await;
             s.error = Some(if stderr.is_empty() {
                 format!(
-                    "Ultron server exited (code {}) before becoming ready.\n\n\
+                    "EDITH server exited (code {}) before becoming ready.\n\n\
                      No stderr output. Check that:\n\
                      1. uv is installed ({})\n\
-                     2. The OpenUltron repo is at {}\n\
+                     2. The Open EDITH source is at {}\n\
                      3. 'uv sync' completes in that directory",
                     code_str,
                     uv_bin,
@@ -1689,7 +1764,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
                 )
             } else {
                 format!(
-                    "Ultron server exited (code {}) before becoming ready.\n\nStderr:\n{}",
+                    "EDITH server exited (code {}) before becoming ready.\n\nStderr:\n{}",
                     code_str, stderr,
                 )
             });
@@ -1700,16 +1775,16 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             let mut s = status.lock().await;
             s.error = Some(if stderr.is_empty() {
                 format!(
-                    "Ultron server did not become ready within 10 minutes. Check that:\n\
+                    "EDITH server did not become ready within 10 minutes. Check that:\n\
                      1. uv is installed ({})\n\
-                     2. The OpenUltron repo is at {}\n\
+                     2. The Open EDITH source is at {}\n\
                      3. Run 'uv sync' in that directory",
                     uv_bin,
                     root.display(),
                 )
             } else {
                 format!(
-                    "Ultron server did not become ready within 10 minutes.\n\nStderr:\n{}",
+                    "EDITH server did not become ready within 10 minutes.\n\nStderr:\n{}",
                     stderr,
                 )
             });
@@ -1765,7 +1840,7 @@ async fn start_backend(
 ) -> Result<(), String> {
     if read_configured_inference_config().is_none() {
         *status.lock().await = SetupStatus::default();
-        return Err("Choose an inference source before starting OpenUltron.".into());
+        return Err("Choose an inference source before starting EDITH.".into());
     }
     let b = backend.inner().clone();
     let s = status.inner().clone();
@@ -3379,7 +3454,7 @@ pub fn run() {
             let health = MenuItemBuilder::with_id("health", "Health: starting...")
                 .enabled(false)
                 .build(app)?;
-            let quit = MenuItemBuilder::with_id("quit", "Quit OpenUltron").build(app)?;
+            let quit = MenuItemBuilder::with_id("quit", "Quit EDITH").build(app)?;
 
             let menu = MenuBuilder::new(app)
                 .item(&show)
@@ -3391,7 +3466,7 @@ pub fn run() {
 
             let _tray = TrayIconBuilder::with_id("main")
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("OpenUltron")
+                .tooltip("EDITH")
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id().as_ref() {
                     "show" => {
@@ -3477,7 +3552,7 @@ pub fn run() {
             get_overlay_conversation,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building OpenUltron Desktop")
+        .expect("error while building EDITH")
         .run(move |_app, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 let b = backend.clone();
@@ -3494,6 +3569,39 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn keys_file_provider_prefers_edith_name() {
+        let text = "# keys\nULTRON_PROVIDER=openrouter\nEDITH_PROVIDER=\"NVIDIA\"\nNVIDIA_API_KEY=nvapi-x\n";
+        assert_eq!(provider_from_keys(text).as_deref(), Some("nvidia"));
+    }
+
+    #[test]
+    fn keys_file_without_provider_keeps_the_setup_screen() {
+        assert_eq!(provider_from_keys("# EDITH_PROVIDER=nvidia\nEDITH_PROVIDER=\nNVIDIA_API_KEY=x\n"), None);
+        assert_eq!(provider_from_keys("export ULTRON_PROVIDER=gemini\n").as_deref(), Some("gemini"));
+    }
+
+    #[test]
+    fn desktop_sync_keeps_installed_packages() {
+        let args = desktop_uv_sync_args();
+        assert_eq!(args[0], "sync");
+        assert!(args.contains(&"--inexact"));
+        #[cfg(not(all(target_os = "windows", target_arch = "aarch64")))]
+        for extra in ["desktop", "voice", "ultron-desktop", "browser"] {
+            assert!(args.windows(2).any(|w| w == ["--extra", extra]), "{extra}");
+        }
+        assert!(args.windows(2).any(|w| w == ["--group", "desktop-native"]));
+    }
+
+    #[test]
+    fn keys_file_plan_never_starts_ollama() {
+        let plan = keys_file_plan();
+        assert!(!plan.launch_ollama);
+        assert!(plan.model_to_pull.is_none());
+        assert!(plan.serve_args.is_empty());
+    }
+
     use super::{
         boot_plan, default_local_model, discard_pending_inference_setup_at,
         format_extension_import_failure, format_missing_rust_toolchain, format_port_unavailable,
@@ -3507,6 +3615,7 @@ mod tests {
         InferenceConfig, InferenceCredentialStore, PendingInferenceRollback, SetupStatus,
         SourceKind, DESKTOP_UV_SYNC_COMMAND, PENDING_INFERENCE_API_KEY,
     };
+    use super::{desktop_uv_sync_args, keys_file_plan, provider_from_keys};
     use std::collections::HashMap;
     use std::path::Path;
     use std::sync::Mutex as StdMutex;

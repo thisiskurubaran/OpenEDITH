@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Ultron",
+  "productName": "EDITH",
   "version": "1.0.1",
-  "identifier": "com.ultron.desktop",
+  "identifier": "com.openedith.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Ultron",
+        "title": "EDITH",
         "width": 1280,
         "height": 800,
         "minWidth": 900,
@@ -40,8 +40,8 @@
       "icons/icon.png"
     ],
     "category": "Utility",
-    "shortDescription": "On-device AI assistant with energy monitoring and trace debugging",
-    "longDescription": "Ultron Desktop wraps the Ultron research framework in a native desktop application with real-time energy monitoring, trace debugging, learning curve visualization, and memory browsing.",
+    "shortDescription": "EDITH, a voice assistant that runs on your computer",
+    "longDescription": "EDITH in its own window: chat, voice, agents and dashboards. It starts and stops the EDITH server for you and sits in the menu bar.",
     "macOS": {
       "entitlements": "Entitlements.plist",
       "minimumSystemVersion": "10.15",
@@ -63,7 +63,7 @@
     },
     "deep-link": {
       "desktop": {
-        "schemes": ["ultron"]
+        "schemes": ["edith"]
       }
     }
   }

@@ -1140,10 +1140,10 @@ class AgentConfig:
     system_prompt_path: str = ""  # path to system prompt file (.txt, .md)
     context_from_memory: bool = True  # inject relevant memory context into prompts
     default_system_prompt: str = (
-        "You are Ultron, a helpful AI assistant running locally on the "
+        "You are EDITH, a helpful AI assistant running locally on the "
         "user's own hardware. You are not a cloud service, and you are not "
         "Claude, ChatGPT, Gemini, or any other branded assistant. If asked "
-        "who or what you are, identify yourself as Ultron. Respond "
+        "who or what you are, identify yourself as EDITH. Respond "
         "helpfully, concisely, and accurately."
     )
 
@@ -1387,7 +1387,7 @@ class WhatsAppBaileysChannelConfig:
     """Per-channel config for WhatsApp via Baileys protocol."""
 
     auth_dir: str = ""  # Defaults to ~/.openjarvis/whatsapp_auth
-    assistant_name: str = "Ultron"
+    assistant_name: str = "EDITH"
     assistant_has_own_number: bool = False
 
 

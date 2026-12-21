@@ -23,6 +23,7 @@ from ultron.intelligence import (
     merge_discovered_models,
     register_builtin_models,
 )
+from ultron.server.model_capabilities import cannot_chat
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +185,28 @@ def _resolve_server_model(
         if candidate and (not available or candidate in available):
             return candidate
 
+    # Nothing configured: use the voice assistant's model when the engine has
+    # it, else the first model that can chat. A provider's list can open with
+    # a model its chat endpoint rejects (NVIDIA lists bigcode/starcoder2-15b
+    # first, a code-completion model, and every chat then failed with 404).
+    voice_model = _voice_model()
+    if voice_model and voice_model in available:
+        return voice_model
+    chat_models = [m for m in available if not cannot_chat(m)]
+    if chat_models:
+        return chat_models[0]
     return available[0] if available else ""
+
+
+def _voice_model() -> str:
+    """The model EDITH's voice assistant answers with, for the provider set."""
+    model = os.environ.get("ULTRON_BRAIN_MODEL", "").strip()
+    if model:
+        return model
+    from ultron.server.ultron_brain import PROVIDERS
+
+    provider = os.environ.get("ULTRON_PROVIDER", "").strip().lower()
+    return PROVIDERS.get(provider, ("", "", ""))[2]
 
 
 @click.command()

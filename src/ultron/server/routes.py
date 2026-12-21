@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse
 
 from ultron.core.paths import get_config_dir
 from ultron.core.types import Message, Role, ToolCall
-from ultron.server.model_capabilities import is_embed_only_model
+from ultron.server.model_capabilities import cannot_chat
 from ultron.server.models import (
     ChatCompletionChunk,
     ChatCompletionRequest,
@@ -1191,7 +1191,7 @@ async def list_models(request: Request) -> ModelListResponse:
     # Keep embed-only models out of the chat model picker. They still work for
     # memory/retrieval via the embedder path; putting them in /v1/models made
     # the UI auto-select nomic-embed-text and fail every generation with 400.
-    model_ids = [m for m in model_ids if not is_embed_only_model(m)]
+    model_ids = [m for m in model_ids if not cannot_chat(m)]
 
     # Put the server's configured model first. The web UI auto-selects
     # chatModels[0] when it has no stored preference, so without this the
