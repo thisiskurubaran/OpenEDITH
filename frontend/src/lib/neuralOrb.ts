@@ -237,8 +237,8 @@ uniform vec2 uHue;     // cos / sin of the hue turn toward the accent colour
 out vec4 o;
 
 vec3 ramp(float v) {
-  const vec3 c0 = vec3(0.0), c1 = vec3(70.0, 3.0, 6.0), c2 = vec3(190.0, 16.0, 18.0),
-             c3 = vec3(255.0, 60.0, 40.0), c4 = vec3(255.0, 150.0, 110.0), c5 = vec3(255.0, 238.0, 228.0);
+  const vec3 c0 = vec3(0.0), c1 = vec3(3, 50, 70.0), c2 = vec3(16, 138, 190.0),
+             c3 = vec3(40, 190, 255.0), c4 = vec3(110, 211, 255.0), c5 = vec3(228, 247, 255.0);
   if (v < 0.18) return mix(c0, c1, v / 0.18);
   if (v < 0.42) return mix(c1, c2, (v - 0.18) / 0.24);
   if (v < 0.68) return mix(c2, c3, (v - 0.42) / 0.26);
@@ -268,12 +268,12 @@ vec3 colorAt(vec2 p) {
   float v = 1.0 - exp(-I * 0.55 * (1.0 + 1.3 * uHeat));
   vec3 rgb = ramp(v);
   float rimI = A.b * 1.4 + M.b * 3.0;
-  rgb += (1.0 - exp(-rimI * 0.35)) * vec3(205.0, 18.0, 42.0);
+  rgb += (1.0 - exp(-rimI * 0.35)) * vec3(18, 149, 205.0);
   float eI = A.a * 2.2 + M.a * 1.8;
   rgb += (1.0 - exp(-eI * 0.45)) * vec3(255.0, 165.0, 55.0);
   rgb += (1.0 - exp(-eI * 0.10)) * vec3(120.0, 110.0, 80.0);
   float dist = sqrt(dot(d, d));
-  rgb += (shockAt(dist, uWakeU, 1.0) + shockAt(dist, uDoneU, 1.3)) * vec3(255.0, 110.0, 90.0);
+  rgb += (shockAt(dist, uWakeU, 1.0) + shockAt(dist, uDoneU, 1.3)) * vec3(90, 205, 255.0);
   float haze = exp(-rr2 / 2.4);
   rgb += vec3(28.0 * haze * (1.0 + 0.6 * uAmp + 0.8 * uHeat), 2.0 * haze + 6.0 * uHeat * haze, 4.0 * haze);
   return rgb;
@@ -338,7 +338,7 @@ export function hueAngle(hex: string): number {
   const q = 0.211 * r - 0.523 * g + 0.312 * b;
   return Math.atan2(q, i);
 }
-const ULTRON_RED_HUE = hueAngle('#ff2a1f');
+const ULTRON_RED_HUE = hueAngle('#3dc5ff');
 
 type Target = { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number };
 
