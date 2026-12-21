@@ -218,3 +218,28 @@ def test_forget_my_voice_by_voice_is_refused():
     from ultron.server import ultron_brain
 
     assert "needs your PIN" in ultron_brain._instant("t", "forget my voice")
+
+
+def test_enroll_route_refuses_when_the_check_line_does_not_match(client, monkeypatch):
+    pytest.importorskip("faster_whisper")
+    import io
+    import wave
+
+    def wav(secs):
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+            w.writeframes(b"\0\0" * int(16000 * secs))
+        return buf.getvalue()
+
+    monkeypatch.setattr(voice_id, "ensure_model", lambda: True)
+    monkeypatch.setattr(
+        voice_id,
+        "enroll_verified",
+        lambda clips, v: voice_id.Enrollment(False, "no_match", 0.1),
+    )
+    files = {f"clip{i}": (f"{i}.wav", wav(2)) for i in range(3)}
+    files["verify"] = ("v.wav", wav(2))
+    r = client.post("/v1/ultron/voice", files=files)
+    assert r.status_code == 400 and "check line" in r.json()["detail"]
+    assert not voice_id.PRINT.exists()

@@ -1,13 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Mic, Square } from 'lucide-react';
 import { authHeaders } from '../lib/api';
+import { hub } from '../lib/phone';
+import { lockState, needsSetup, PIN_RE, type LockState } from '../lib/voiceLock';
+import { PinField, PinSetup } from './VoiceLock';
 
-/** First-run tour of the Ultron window; step VOICE records the owner's voiceprint. */
+/** First-run tour of the Ultron window; step VOICE records the owner's voiceprint
+ *  and step PIN sets the owner's PIN. Both are required while the voice lock is on. */
 export const VOICE = 4;
+export const PIN = 5;
 const MAX_MS = 10000;
 
 type Clip = { blob: Blob; secs: number };
-type Voice = { lines: string[]; enrolled: boolean } | null;
+type Voice = { lines: string[]; verify_line?: string; enrolled: boolean } | null;
 
 // What Ultron can do, grouped, with something to say for each (matches its tools).
 const SKILLS: Array<[string, string, string]> = [
@@ -19,23 +24,28 @@ const SKILLS: Array<[string, string, string]> = [
   ['Memory', 'Remembers facts you tell it, recalls or forgets them', '“Ultron, remember I live in Pune”'],
   ['Itself', 'Runs its own regression tests, checks the health of your PC, and restarts itself', '“Ultron, run a self test”'],
   ['Security', 'Bug-bounty recon on programs you are authorized for, with findings and a report', '“Ultron, start a bug bounty on example.com”'],
-  ['Your voice', 'Answers only your voice once it has learned it. Reset it any time in Settings', '“Ultron, learn my voice” · “forget my voice”'],
+  ['Your voice', 'Answers only your voice. Your PIN gets you in when I don’t recognise you, and is needed to reset your voice or turn the lock off', '“Ultron, learn my voice”'],
 ];
 
 export function UltronTour({ start, onClose }: { start: number; onClose: () => void }) {
   const [step, setStep] = useState(start);
   const [voice, setVoice] = useState<Voice>(null);
+  const [lock, setLock] = useState<LockState | null>(null);
+  const refresh = () => void lockState().then(setLock);
   useEffect(() => {
-    fetch('/v1/ultron/voice', { headers: authHeaders() })
+    fetch(hub() + '/v1/ultron/voice', { headers: authHeaders() })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => d && setVoice(d))
       .catch(() => undefined);
+    refresh();
   }, []);
-  const steps = ['Welcome', 'Talking', 'What I can do', 'Your screen', 'Your voice', 'Ready'];
+  const steps = ['Welcome', 'Talking', 'What I can do', 'Your screen', 'Your voice', 'Your PIN', 'Ready'];
   const last = step === steps.length - 1;
-  // Skipping or finishing without a voiceprint still asks for one (it's what keeps
-  // Ultron from obeying its own voice, videos and other people). "Later" on that step closes.
-  const close = () => (voice && !voice.enrolled && step !== VOICE ? setStep(VOICE) : onClose());
+  // Owner voice lock: while it is on, setup can't be skipped or finished without
+  // the voice and the PIN (it's what keeps Ultron from obeying anyone else).
+  const required = needsSetup(lock);
+  const missing = lock && !lock.enrolled ? VOICE : lock && !lock.pin_set ? PIN : null;
+  const close = () => (required && missing !== null ? setStep(missing) : onClose());
   return (
     <div className="jv-scrim jv-tour-scrim">
       <section className="jv-panel jv-tour" role="dialog" aria-modal="true" aria-label={`Setup: ${steps[step]}`}>
@@ -86,7 +96,13 @@ export function UltronTour({ start, onClose }: { start: number; onClose: () => v
             </ul>
           </>
         )}
-        {step === VOICE && <VoiceSetup voice={voice} setVoice={setVoice} />}
+        {step === VOICE && <VoiceSetup voice={voice} setVoice={setVoice} onChange={refresh} />}
+        {step === PIN && <PinSetup lock={lock} onSaved={refresh} />}
+        {last && required && (
+          <p className="jv-pin-bad" role="alert">
+            {missing === VOICE ? 'I still need to learn your voice.' : 'You still need to choose a PIN.'}
+          </p>
+        )}
         {last && (
           <>
             <h2>You're set</h2>
@@ -100,7 +116,7 @@ export function UltronTour({ start, onClose }: { start: number; onClose: () => v
           </>
         )}
         <footer className="jv-tour-foot">
-          {!last && <button className="jv-reset" onClick={step === VOICE ? onClose : close}>{step === VOICE ? 'Later' : 'Skip setup'}</button>}
+          {!last && !required && <button className="jv-reset" onClick={onClose}>{step >= VOICE ? 'Later' : 'Skip setup'}</button>}
           <span />
           {step > 0 && <button className="jv-reset" onClick={() => setStep(step - 1)}>Back</button>}
           <button className="jv-reset jv-go" onClick={() => (last ? close() : setStep(step + 1))} autoFocus>
@@ -112,11 +128,13 @@ export function UltronTour({ start, onClose }: { start: number; onClose: () => v
   );
 }
 
-function VoiceSetup({ voice, setVoice }: { voice: Voice; setVoice: (v: Voice) => void }) {
-  const lines = voice?.lines ?? [];
+function VoiceSetup({ voice, setVoice, onChange }: { voice: Voice; setVoice: (v: Voice) => void; onChange: () => void }) {
+  // The learning lines, then the check line: saved only if the check sounds the same.
+  const lines = voice ? [...voice.lines, ...(voice.verify_line ? [voice.verify_line] : [])] : [];
   const enrolled = !!voice?.enrolled;
-  const setEnrolled = (e: boolean) => setVoice({ lines, enrolled: e });
-  const [clips, setClips] = useState<(Clip | null)[]>([null, null, null]);
+  const setEnrolled = (e: boolean) => (voice && setVoice({ ...voice, enrolled: e }), onChange());
+  const [clips, setClips] = useState<(Clip | null)[]>([null, null, null, null]);
+  const [pin, setPin] = useState(''); // re-learning or resetting needs the PIN
   const [rec, setRec] = useState<number | null>(null); // line being recorded
   const [secs, setSecs] = useState(0);
   const [status, setStatus] = useState('');
@@ -160,14 +178,17 @@ function VoiceSetup({ voice, setVoice }: { voice: Voice; setVoice: (v: Voice) =>
 
   const save = async () => {
     const form = new FormData();
-    clips.forEach((c, i) => c && form.append(`clip${i}`, c.blob, `clip${i}.webm`));
+    const check = voice?.verify_line ? lines.length - 1 : -1;
+    clips.forEach((c, i) => c && form.append(i === check ? 'verify' : `clip${i}`, c.blob, `clip${i}.webm`));
     setStatus('Learning your voice…');
     try {
-      const r = await fetch('/v1/ultron/voice', { method: 'POST', headers: authHeaders(), body: form });
+      const headers = authHeaders(enrolled ? { 'X-Ultron-Pin': pin } : {});
+      const r = await fetch(hub() + '/v1/ultron/voice', { method: 'POST', headers, body: form });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.detail || `error ${r.status}`);
       setEnrolled(true);
-      setClips([null, null, null]);
+      setPin('');
+      setClips(lines.map(() => null));
       setStatus('Done. From now on I only take orders from your voice.');
     } catch (e) {
       setStatus(`Couldn't save it: ${(e as Error).message}`);
@@ -175,22 +196,30 @@ function VoiceSetup({ voice, setVoice }: { voice: Voice; setVoice: (v: Voice) =>
   };
 
   const forget = async () => {
-    await fetch('/v1/ultron/voice', { method: 'DELETE', headers: authHeaders() }).catch(() => undefined);
-    setEnrolled(false);
-    setStatus('Forgotten. I answer any voice until you record again.');
+    try {
+      const r = await fetch(hub() + '/v1/ultron/voice', { method: 'DELETE', headers: authHeaders({ 'X-Ultron-Pin': pin }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.detail || `error ${r.status}`);
+      setPin('');
+      setEnrolled(false);
+      setStatus('Forgotten. Record your voice again: until then I answer no one by voice.');
+    } catch (e) {
+      setStatus(`Couldn't reset it: ${(e as Error).message}`);
+    }
   };
 
-  const next = clips.findIndex((c) => !c);
+  const next = clips.slice(0, lines.length || 4).findIndex((c) => !c);
+  const needPin = enrolled && !PIN_RE.test(pin);
   return (
     <>
       <h2>Your voice</h2>
       <p>
         {enrolled
-          ? 'I already know your voice. Record again to replace it.'
-          : 'Read each sentence out loud in your normal voice. I use them to tell you apart from my own voice, videos and other people.'}
+          ? 'I already know your voice. To replace it, enter your PIN and record again.'
+          : 'Read each sentence out loud in your normal voice. I use the first ones to learn your voice and the last one to check it, so I can tell you apart from my own voice, videos and other people.'}
       </p>
       <ol className="jv-voice">
-        {(lines.length ? lines : ['…', '…', '…']).map((line, i) => (
+        {(lines.length ? lines : ['…', '…', '…', '…']).map((line, i) => (
           <li key={i} className={rec === i ? 'rec' : clips[i] ? 'ok' : i === next ? 'next' : ''}>
             <span className="jv-voice-line">“{line}”</span>
             <button
@@ -205,11 +234,12 @@ function VoiceSetup({ voice, setVoice }: { voice: Voice; setVoice: (v: Voice) =>
           </li>
         ))}
       </ol>
+      {enrolled && <PinField label="PIN" value={pin} onChange={setPin} />}
       <div className="jv-voice-actions">
-        <button className="jv-reset jv-go" onClick={() => void save()} disabled={next !== -1 || rec !== null}>
+        <button className="jv-reset jv-go" onClick={() => void save()} disabled={next !== -1 || rec !== null || needPin}>
           Save as my voice
         </button>
-        {enrolled && <button className="jv-reset" onClick={() => void forget()}>Reset my voice</button>}
+        {enrolled && <button className="jv-reset" onClick={() => void forget()} disabled={needPin}>Reset my voice</button>}
       </div>
       <p className="jv-voice-status" role="status">{status}</p>
     </>

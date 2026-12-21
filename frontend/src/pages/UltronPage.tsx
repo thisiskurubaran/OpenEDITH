@@ -10,7 +10,9 @@ import { checkNoAudio, checkOwnerPcm, ignoredNote, isIgnoredNote, isOwnerBlob, t
 import { shouldAutoStartMic, transcriptStandbyHint } from '../lib/handsFree';
 import { Specs } from '../components/Specs';
 import { NeuralOrb } from '../lib/neuralOrb';
-import { UltronTour, VOICE } from '../components/UltronTour';
+import { PIN, UltronTour, VOICE } from '../components/UltronTour';
+import { VoiceLockSettings } from '../components/VoiceLock';
+import { lockState, needsSetup, type LockState } from '../lib/voiceLock';
 import { IN_APP, VisionMode, visionFrame } from '../components/VisionMode';
 import { OrbParams, demoFrame, resolveOrbState, splitStatusFrames, type Effort, type OrbEvent, type OrbState } from '../lib/orbStates';
 
@@ -278,10 +280,21 @@ export function UltronPage() {
   const visionSeen = useRef(-1);
   const pollRef = useRef<(() => void) | null>(null);
   tourRef.current = tour;
+  // Owner voice lock: until the voice and the PIN are set, setup opens on its own
+  // and can't be skipped (UltronTour). Not on the phone: setup happens on the PC.
+  const [lock, setLock] = useState<LockState | null>(null);
+  const refreshLock = useCallback(() => {
+    void lockState().then((s) => {
+      setLock(s);
+      if (!onPhone() && needsSetup(s)) setTour((t) => t ?? (s && s.enrolled ? PIN : VOICE));
+    });
+  }, []);
+  useEffect(refreshLock, [refreshLock]);
   const closeTour = useCallback(() => {
     localStorage.setItem('ultron.toured', '1');
     setTour(null);
-  }, []);
+    refreshLock();
+  }, [refreshLock]);
   type Action = { ts: number; channel: string; tool: string; args: string; result: string };
   const [actions, setActions] = useState<Action[] | null>(null);
   const openActions = useCallback(() => {
@@ -1880,17 +1893,11 @@ export function UltronPage() {
               <button className="jv-reset" onClick={() => (setShowSettings(false), setTour(VOICE))}>
                 Record my voice
               </button>
-              <button
-                className="jv-reset"
-                onClick={() => {
-                  // start fresh: delete the voiceprint, then record a new one
-                  void fetch(hub() + '/v1/ultron/voice', { method: 'DELETE', headers: authHeaders() })
-                    .catch(() => undefined)
-                    .then(() => (setShowSettings(false), setTour(VOICE)));
-                }}
-              >
-                Reset my voice and start fresh
-              </button>
+              <p className="jv-hint">Replacing or resetting your voice needs your PIN.</p>
+            </fieldset>
+            <fieldset>
+              <legend>Voice lock</legend>
+              <VoiceLockSettings lock={lock} onChange={refreshLock} onSetup={() => (setShowSettings(false), setTour(VOICE))} />
             </fieldset>
             <fieldset>
               <legend>Owner lock</legend>
@@ -2257,6 +2264,11 @@ const CSS = `
 .jv-tour-dots .on{background:var(--acc)}
 .jv-tour-count{color:var(--muted);font-size:12px;letter-spacing:.08em}
 .jv-tour-foot{display:flex;gap:10px;margin-top:8px}
+.jv-pin-form{display:flex;flex-direction:column;gap:10px;max-width:320px}
+.jv-pin-label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+.jv-pin{height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#0a1a22;color:var(--text);font-size:18px;letter-spacing:.3em}
+.jv-pin:focus{outline:none;border-color:var(--acc)}
+.jv-pin-bad{margin:0;color:#ff4d5e;font-size:13px}
 .jv-tour-foot span{flex:1}
 .jv-tour .jv-reset{padding:0 18px}
 .jv-go{border-color:var(--acc)!important;color:var(--text)!important;background:color-mix(in srgb,var(--acc) 18%,transparent)!important}
@@ -2273,7 +2285,8 @@ const CSS = `
 .jv-voice li.ok .jv-icon{color:#4ade80}
 .jv-voice-line{flex:1;min-width:0;color:var(--text)}
 .jv-voice-rec{width:100%;color:var(--acc);animation:jv-blink 1s infinite}
-.jv-voice-actions{display:flex;gap:10px}
+.jv-voice-actions{display:flex;flex-wrap:wrap;gap:10px}
+.jv-voice-actions .jv-reset{padding:0 16px}
 .jv-voice-status{min-height:1.5em;color:var(--text)!important}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @keyframes jv-rot{to{transform:rotate(360deg)}}
